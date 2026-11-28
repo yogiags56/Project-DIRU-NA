@@ -23,13 +23,18 @@ public class DemoOpcodeStageEffectRouterTest {
     }
 
     private static DemoLegacyBufferLayout.RecordSlot compositeRecord(int opcode) {
-        byte[] child = new byte[]{(byte) opcode, 0, 1, 0, 2, 0, 7, 0};
-        byte[] packed = new byte[]{
-                0, 2, 8, 0, 0, 0, 2, 0, 0, 0,
-                child[0], child[1], child[2], child[3],
-                child[4], child[5], child[6], child[7], 0, 0
+        byte[] bytes = new byte[]{(byte) opcode, 0, 1, 0, 2, 0, 7, 0};
+        // Opcode 26 reads a u32 at +6 from shared packed storage. Preserve
+        // the two following sibling bytes exactly as the audited executor tests.
+        byte[] group = new byte[]{
+                0, 2,
+                8, 0, 0, 0,
+                2, 0, 0, 0,
+                bytes[0], bytes[1], bytes[2], bytes[3],
+                bytes[4], bytes[5], bytes[6], bytes[7],
+                52, 0
         };
-        return DemoLegacyBufferLayout.packedGroup(packed).slot(0);
+        return DemoLegacyBufferLayout.packedGroup(group).slot(0);
     }
 
     @Test public void routesCallbackFamilyThroughSingleCallbackExecutor() {
