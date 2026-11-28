@@ -35,8 +35,8 @@ public class DemoTimedGateMutationAdapterTest {
     @Test public void packedGroupMutationDoesNotTouchSiblingRecord() {
         byte[] group = new byte[]{
                 0, 2, 6, 0, 0, 0, 6, 0, 0, 0,
-                6, 0, 0, 0, 0, 0, 0, 0,
-                8, 0, 0, 0, 0, 0, 0, 0
+                6, 0, 0, 0, 0, 0,
+                8, 0, 0, 0, 0, 0
         };
         DemoLegacyBufferLayout layout = DemoLegacyBufferLayout.packedGroup(group);
         DemoLegacyBufferLayout.RecordSlot first = layout.slot(0);
