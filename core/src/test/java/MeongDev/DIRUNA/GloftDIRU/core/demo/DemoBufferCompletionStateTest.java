@@ -48,8 +48,9 @@ public class DemoBufferCompletionStateTest {
     }
 
     @Test public void resetClearsAllRuntimeCompletionWithoutChangingDecodedBytes() {
-        DemoLegacyBufferLayout layout = group(4, 5);
-        byte[] before = new byte[]{0, 2, 2, 0, 0, 0, 2, 0, 0, 0, 4, 0, 5, 0};
+        byte[] source = new byte[]{0, 2, 2, 0, 0, 0, 2, 0, 0, 0, 4, 0, 5, 0};
+        byte[] before = source.clone();
+        DemoLegacyBufferLayout layout = DemoLegacyBufferLayout.packedGroup(source);
         DemoBufferCompletionState state = new DemoBufferCompletionState(layout);
         state.markRecordComplete(0);
         state.markRecordComplete(1);
@@ -60,7 +61,7 @@ public class DemoBufferCompletionStateTest {
         assertFalse(state.isBufferComplete());
         assertFalse(state.isRecordComplete(0));
         assertFalse(state.isRecordComplete(1));
-        assertArrayEquals(before, new byte[]{0, 2, 2, 0, 0, 0, 2, 0, 0, 0, 4, 0, 5, 0});
+        assertArrayEquals(before, source);
     }
 
     @Test public void invalidRecordIndexFailsClosed() {
