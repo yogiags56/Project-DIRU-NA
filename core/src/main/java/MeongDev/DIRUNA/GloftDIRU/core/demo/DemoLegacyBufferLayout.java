@@ -81,6 +81,16 @@ public final class DemoLegacyBufferLayout {
                     | (((long) backing[absolute + 3] & 0xFF) << 24);
         }
 
+        /**
+         * Applies one byte write only inside this logical record. Kept package
+         * private so mutations must pass through an audited adapter.
+         */
+        void writeLogicalU8(int relativeOffset, int value) {
+            if (!isWithinLogicalRecord(relativeOffset, 1))
+                throw new IllegalArgumentException("write exceeds logical record boundary");
+            backing[offset + relativeOffset] = (byte) value;
+        }
+
         private void requireBackingRange(int relativeOffset, int width) {
             if (relativeOffset < 0 || width < 0 || relativeOffset > backingLength - offset
                     || width > backingLength - offset - relativeOffset) {
