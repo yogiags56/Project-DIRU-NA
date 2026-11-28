@@ -3,7 +3,6 @@ package MeongDev.DIRUNA.GloftDIRU.core.demo;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.ArrayList;
 
 /**
  * Traces one complete selected-buffer traversal and advances the buffer tick
