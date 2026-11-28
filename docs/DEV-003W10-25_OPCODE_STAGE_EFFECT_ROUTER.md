@@ -46,3 +46,9 @@ Audit and implement source-backed state transitions for opcodes 1, 4, 6, and 13 
 The first router regression fixture incorrectly built the opcode-26 record with a synthetic packed-group header whose sibling-byte layout did not match the established composite-executor fixture. CI #914–#917 exposed this as an `IllegalArgumentException` in `routesCompositeFamilyThroughOrderedCompositeExecutor`; this was a test-fixture construction error, not a production executor failure.
 
 The router test helper now uses the same physically packed record layout as `DemoStageCompositeCellExecutorTest`, including the two sibling bytes consumed by the legacy u32 read at offset +6. The updated exact branch head is commit `771dbfc78c20292c2c3a49d477be39ac62c9ff71`; workflow #918 is the validation gate. Do not mark W10.25 validated until it passes.
+
+## Second CI diagnosis: shared-buffer u32 expectation
+
+The corrected fixture made CI reach the assertion phase. The remaining failure was the router test's expected background value: the composite executor correctly reads a little-endian u32 at entry offset +6 from the shared packed backing array. For the fixture bytes `[26,0,1,0,2,0,7,0,52,0]`, the value is `3,407,879`, not `7`. The existing `DemoStageCompositeCellExecutorTest` already asserts this same value.
+
+Updated the router assertion to expect `B:1:2:3407879`. This changes only the test expectation; production behavior and fixture layout remain unchanged. New commit: `166de9525e2c50d438e0607977936eec84a20602`. A fresh CI run is required.
