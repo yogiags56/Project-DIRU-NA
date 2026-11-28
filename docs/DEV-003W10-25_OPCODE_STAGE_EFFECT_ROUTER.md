@@ -40,3 +40,9 @@ CI must pass on the exact branch head. Passing tests establish the router's rout
 ## Next
 
 Audit and implement source-backed state transitions for opcodes 1, 4, 6, and 13 in a separate semantic adapter family. Do not route these through the stage-cell router without evidence of their precise effects and operands.
+
+## CI follow-up: packed opcode-26 fixture
+
+The first router regression fixture incorrectly built the opcode-26 record with a synthetic packed-group header whose sibling-byte layout did not match the established composite-executor fixture. CI #914–#917 exposed this as an `IllegalArgumentException` in `routesCompositeFamilyThroughOrderedCompositeExecutor`; this was a test-fixture construction error, not a production executor failure.
+
+The router test helper now uses the same physically packed record layout as `DemoStageCompositeCellExecutorTest`, including the two sibling bytes consumed by the legacy u32 read at offset +6. The updated exact branch head is commit `771dbfc78c20292c2c3a49d477be39ac62c9ff71`; workflow #918 is the validation gate. Do not mark W10.25 validated until it passes.
