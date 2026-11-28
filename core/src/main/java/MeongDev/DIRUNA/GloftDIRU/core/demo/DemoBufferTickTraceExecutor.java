@@ -3,12 +3,14 @@ package MeongDev.DIRUNA.GloftDIRU.core.demo;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.ArrayList;
 
 /**
  * Traces one complete selected-buffer traversal and advances the buffer tick
- * exactly once. This is intentionally a dry-run scheduler: it does not mutate
- * record completion bytes, stage state, dialogue state, or select another
- * buffer. Runtime opcode effects remain owned by their audited executors.
+ * exactly once. This is intentionally a dry-run scheduler: it may publish
+ * skipped-record completion to the private runtime sidecar after the entire
+ * traversal succeeds, but never mutates decoded bytes, stage/dialogue state,
+ * or buffer selection.
  */
 public final class DemoBufferTickTraceExecutor {
     public static final class RecordTrace {
@@ -72,21 +74,20 @@ public final class DemoBufferTickTraceExecutor {
         int bufferIndex = selection.selectedIndex();
         int tickBefore = selection.tickCounter();
         List<RecordTrace> traces = new ArrayList<RecordTrace>(buffer.slotCount());
+        List<Integer> skippedSlots = new ArrayList<Integer>();
 
         for (int i = 0; i < buffer.slotCount(); i++) {
             DemoOpcodeDryRunEngine.Result result = dryRun.execute(buffer.slot(i), skipRequested);
             traces.add(new RecordTrace(i, result));
 
-            // Legacy skip/abort behavior completes non-allow-listed records
-            // immediately without entering their switch body. Keep that
-            // mutable byte in the runtime sidecar, never in decoded wire data.
-            if (result.isSkipped()) {
-                selection.currentCompletionState().markRecordComplete(i);
-            }
+            // Stage sidecar updates until every record dispatch succeeds.
+            // A later malformed/unsupported child must not leave partial state.
+            if (result.isSkipped()) skippedSlots.add(i);
         }
 
-        // Do not increment on partial traversal: this line is reached only
-        // after every record has a valid audited dry-run dispatch trace.
+        // Publish completion and tick only after a complete traversal.
+        DemoBufferCompletionState completion = selection.currentCompletionState();
+        for (int slot : skippedSlots) completion.markRecordComplete(slot);
         selection.completeTick();
         return new TickResult(bufferIndex, tickBefore, selection.tickCounter(), traces);
     }
