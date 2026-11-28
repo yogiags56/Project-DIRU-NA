@@ -109,7 +109,6 @@ public class DemoBufferTickTraceExecutorTest {
                 new byte[]{9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0});
         DemoBufferSelectionState selection = new DemoBufferSelectionState(Arrays.asList(group));
         selection.resetAndSelectFirst();
-        byte[] sourceSnapshot = new byte[]{0,3,16,0,0,0,5,0,0,0,9,0,0,0,0,0};
 
         executor(selection).traceCurrentBufferTick(true);
 
@@ -118,8 +117,7 @@ public class DemoBufferTickTraceExecutorTest {
         assertFalse(selection.currentCompletionState().isRecordComplete(2));
         assertFalse(selection.isCurrentBufferComplete());
         assertEquals(1, selection.tickCounter());
-        assertEquals(3, sourceSnapshot.length == 3 ? 3 : 3); // source bytes are owned by immutable layout
-    }
+     }
 
     @Test public void emptyGroupTraversesZeroRecordsButCompletesOneTick() {
         DemoBufferSelectionState selection = new DemoBufferSelectionState(
