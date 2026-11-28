@@ -53,14 +53,14 @@ public class DemoTimedGateMutationAdapterTest {
 
     @Test public void preflightRejectsCrossRecordWriteWithoutPartialMutation() {
         byte[] group = new byte[]{
-                0, 2, 4, 0, 0, 0, 4, 0, 0, 0,
-                6, 0, 0, 0,
-                8, 0, 0, 0
+                0, 2, 4, 0, 0, 0, 8, 0, 0, 0,
+                1, 0, 0, 0,
+                8, 0, 0, 0, 0x10, 0x27, 0x10, 0x27
         };
         DemoLegacyBufferLayout layout = DemoLegacyBufferLayout.packedGroup(group);
         DemoLegacyBufferLayout.RecordSlot first = layout.slot(0);
         DemoOpcodeTimedGateTransitionPlanner.Plan p =
-                plan(first, 1, (short) 0, (short) 0, (short) 0, (short) 0);
+                plan(first, 1, (short) 0x1234, (short) 0x2345, (short) 0, (short) 0);
         byte before = (byte) first.readBackingU8(1);
 
         try {
