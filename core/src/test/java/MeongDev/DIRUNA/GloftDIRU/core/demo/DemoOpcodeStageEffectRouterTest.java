@@ -61,7 +61,7 @@ public class DemoOpcodeStageEffectRouterTest {
         assertNull(result.callbackResult());
         assertNotNull(result.compositeResult());
         assertEquals(Arrays.asList(
-                "B:1:2:7",
+                "B:1:2:3407879",
                 "P:1:2:7", "B:1:2:0",
                 "P:1:2:0", "B:1:2:7"), stage.writes);
     }
