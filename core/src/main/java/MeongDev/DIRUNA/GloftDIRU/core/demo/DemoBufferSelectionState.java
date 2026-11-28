@@ -47,6 +47,14 @@ public final class DemoBufferSelectionState {
         return hasSelection() ? completionStates.get(selectedIndex) : null;
     }
 
+    /** Returns one buffer's private completion sidecar for lifecycle orchestration. */
+    public DemoBufferCompletionState completionStateAt(int bufferIndex) {
+        if (bufferIndex < 0 || bufferIndex >= completionStates.size())
+            throw new IndexOutOfBoundsException("buffer index " + bufferIndex
+                    + " outside 0.." + (completionStates.size() - 1));
+        return completionStates.get(bufferIndex);
+    }
+
     /** Resets every buffer sidecar and selects the first buffer, if one exists. */
     public DemoLegacyBufferLayout resetAndSelectFirst() {
         for (DemoBufferCompletionState state : completionStates) state.reset();
