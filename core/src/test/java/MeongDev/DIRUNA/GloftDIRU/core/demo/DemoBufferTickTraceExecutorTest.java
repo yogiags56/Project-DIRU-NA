@@ -102,6 +102,23 @@ public class DemoBufferTickTraceExecutorTest {
         }
     }
 
+    @Test public void failedTraversalDoesNotPublishEarlierSkippedCompletion() {
+        DemoLegacyBufferLayout group = group(
+                new byte[]{4,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0},
+                new byte[]{3,0});
+        DemoBufferSelectionState selection = new DemoBufferSelectionState(Arrays.asList(group));
+        selection.resetAndSelectFirst();
+
+        try {
+            executor(selection).traceCurrentBufferTick(true);
+            fail("unsupported child must stop traversal");
+        } catch (IllegalArgumentException expected) {
+            assertFalse(selection.currentCompletionState().isRecordComplete(0));
+            assertFalse(selection.currentCompletionState().isRecordComplete(1));
+            assertEquals(0, selection.tickCounter());
+        }
+    }
+
     @Test public void skipModeMarksNonAllowListedRecordsCompleteInRuntimeSidecar() {
         DemoLegacyBufferLayout group = group(
                 new byte[]{4,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0},
