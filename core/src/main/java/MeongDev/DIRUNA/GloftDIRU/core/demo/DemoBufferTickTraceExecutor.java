@@ -76,6 +76,13 @@ public final class DemoBufferTickTraceExecutor {
         for (int i = 0; i < buffer.slotCount(); i++) {
             DemoOpcodeDryRunEngine.Result result = dryRun.execute(buffer.slot(i), skipRequested);
             traces.add(new RecordTrace(i, result));
+
+            // Legacy skip/abort behavior completes non-allow-listed records
+            // immediately without entering their switch body. Keep that
+            // mutable byte in the runtime sidecar, never in decoded wire data.
+            if (result.isSkipped()) {
+                selection.currentCompletionState().markRecordComplete(i);
+            }
         }
 
         // Do not increment on partial traversal: this line is reached only
