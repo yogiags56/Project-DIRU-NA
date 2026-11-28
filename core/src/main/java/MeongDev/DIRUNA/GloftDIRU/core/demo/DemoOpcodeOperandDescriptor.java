@@ -93,6 +93,13 @@ public final class DemoOpcodeOperandDescriptor {
                 r(13,8,ReadKind.U16_LE,"x sentinel/value"),
                 r(13,10,ReadKind.U16_LE,"y sentinel/value")));
 
+        // Standalone opcode 13 resolves sentinel coordinates from the
+        // current interpolation state, then checks its signed-short frame limit.
+        add(map, 13, labels(13), reads(
+                r(13,6,ReadKind.U16_LE,"frame limit"),
+                r(13,8,ReadKind.U16_LE,"x sentinel/value"),
+                r(13,10,ReadKind.U16_LE,"y sentinel/value")));
+
         // 16/17/18 fall through 14/15 and then 12. Dynamic +2/+4 and +5/+7
         // reads are represented as the union of source branches.
         add(map, 16, labels(16,14,12), reads(
