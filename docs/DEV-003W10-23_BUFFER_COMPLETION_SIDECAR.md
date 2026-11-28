@@ -91,3 +91,11 @@ The tick trace executor now applies the audited legacy skip rule to the private 
 Regression coverage asserts that opcode 4 is completed by skip mode while opcodes 5 and 9 remain active, and that the group is therefore not yet complete.
 
 This remains a dispatch/sidecar compatibility slice. Allow-listed opcode gameplay effects and their normal completion transitions are not implemented here.
+
+## Follow-up: transactional tick completion publication
+
+The tick trace executor now stages skipped slot indexes locally during traversal. It publishes those completion bits to the selected buffer's runtime sidecar only after every record has completed dry-run dispatch successfully, immediately before the single tick increment.
+
+This prevents a malformed or unsupported later child from leaving earlier skipped records partially completed. The decoded backing bytes remain immutable. A regression test covers a skipped first child followed by an unsupported child and asserts both completion bits and the tick counter remain unchanged.
+
+CI note: workflow #888 failed only in Android storage dependency resolution because Maven Central returned HTTP 429 for Robolectric's `nativeruntime-dist-compat:1.0.16`. Workflow #889 subsequently passed core JVM tests, Android storage tests, debug APK assembly, and artifact upload on the same source head before this transactional follow-up. The new source/test commits require their own CI result.
