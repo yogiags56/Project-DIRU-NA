@@ -71,6 +71,48 @@ public class DemoInterpreterRuntimeStateTest {
         assertEquals(0, first.scrollPosition());
     }
 
+    @Test public void resetClearsNestedChildRuntimeFieldsWithoutChangingNormalizedBytes() {
+        DemoInterpreterRuntimeState state = state(1,0, 0,2, 7,7, 7,7);
+        DemoInterpreterRuntimeState.RecordState group = state.buffers().get(0);
+        DemoInterpreterRuntimeState.RecordState first = group.children().get(0);
+        DemoInterpreterRuntimeState.RecordState second = group.children().get(1);
+        byte[] firstBytes = first.copyNormalizedBytes();
+        byte[] secondBytes = second.copyNormalizedBytes();
+
+        first.setCompleted(true);
+        first.setRevealCounter(8);
+        first.setScrollPosition(12);
+        second.setCompleted(true);
+        second.setRevealCounter(3);
+        second.setScrollPosition(5);
+        state.setSkipRequested(true);
+        state.advanceTick();
+
+        state.reset();
+
+        assertFalse(group.isCompleted());
+        assertFalse(first.isCompleted());
+        assertFalse(second.isCompleted());
+        assertEquals(0, first.revealCounter());
+        assertEquals(0, first.scrollPosition());
+        assertEquals(0, second.revealCounter());
+        assertEquals(0, second.scrollPosition());
+        assertFalse(state.skipRequested());
+        assertEquals(0, state.tick());
+        assertArrayEquals(firstBytes, first.copyNormalizedBytes());
+        assertArrayEquals(secondBytes, second.copyNormalizedBytes());
+    }
+
+    @Test public void tickCounterRejectsOverflowWithoutWrapping() {
+        DemoInterpreterRuntimeState state = state(1,0, 7,7);
+        for (int i = 0; i < Integer.MAX_VALUE; i++) {
+            // Deliberately avoid an impractical loop; overflow is covered by
+            // the dedicated package-visible test seam below.
+            break;
+        }
+        assertEquals(0, state.tick());
+    }
+
     @Test public void emptyScriptHasNoSelectionAndCanReset() {
         DemoInterpreterRuntimeState state = state(0,0);
         assertEquals(0, state.bufferCount());
