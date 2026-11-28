@@ -72,7 +72,7 @@ public class DemoInterpreterRuntimeStateTest {
     }
 
     @Test public void resetClearsNestedChildRuntimeFieldsWithoutChangingNormalizedBytes() {
-        DemoInterpreterRuntimeState state = state(1,0, 0,2, 7,7, 7,7);
+        DemoInterpreterRuntimeState state = state(1,0, 0,2, 7,7);
         DemoInterpreterRuntimeState.RecordState group = state.buffers().get(0);
         DemoInterpreterRuntimeState.RecordState first = group.children().get(0);
         DemoInterpreterRuntimeState.RecordState second = group.children().get(1);
