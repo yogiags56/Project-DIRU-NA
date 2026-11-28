@@ -61,3 +61,19 @@ Added `DemoBufferSelectionState` as a separate orchestration primitive.
 Regression coverage: `DemoBufferSelectionStateTest` checks reset across all sidecars, one-step selection, tick reset, end-of-sequence behavior, empty sequences, invalid tick use, and null input rejection.
 
 This still does not implement a frame traversal, skip/abort dispatch, timing, or Android/gameplay integration.
+
+## Follow-up: multi-record tick trace executor
+
+Added `DemoBufferTickTraceExecutor` as a deliberately dry-run scheduling slice.
+
+- Requires an explicitly selected buffer.
+- Traverses each physical leaf slot in packed order; ordinary buffers naturally contain one slot.
+- Uses the existing audited `DemoOpcodeDryRunEngine` and registry for each child.
+- Captures immutable per-record traces (slot index, opcode, skip result, reached labels).
+- Advances the selected buffer tick exactly once, and only after every child dispatch succeeds.
+- If an unsupported opcode or handler fails mid-traversal, the tick counter is not advanced.
+- Does not mark record completion, mutate stage/dialogue state, run time gates, or select the next buffer.
+
+Regression coverage in `DemoBufferTickTraceExecutorTest` includes ordered group traversal, ordinary leaf traversal, skip allow-list behavior, partial traversal failure atomicity, empty groups, and no-selection rejection.
+
+This milestone validates scheduling and trace order only. It is not yet the source-faithful gameplay tick executor: opcode side effects and completion transitions still need explicit runtime adapters and tests.
