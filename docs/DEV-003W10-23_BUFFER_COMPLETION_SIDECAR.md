@@ -46,3 +46,18 @@ Do not wire this sidecar into `DemoOpcodeDryRunEngine` or a gameplay loop until 
 - reset covers all buffers and interpreter overlay state.
 
 No Android renderer, stage resource loader, audio, or playable gameplay integration is claimed by this milestone.
+
+## Follow-up: buffer selection lifecycle
+
+Added `DemoBufferSelectionState` as a separate orchestration primitive.
+
+- Owns an ordered immutable list of buffer layouts and one completion sidecar per buffer.
+- `resetAndSelectFirst()` resets every sidecar, clears the tick counter, and selects buffer zero (or no selection for an empty list).
+- `selectNext()` advances exactly one buffer, resets the per-buffer tick counter, and returns null after the final buffer.
+- `completeTick()` increments only when a buffer is selected; it does not execute records.
+- `currentBuffer()` and `currentCompletionState()` expose only the current selection; `completionStateAt(index)` supports reset/orchestration tests.
+- Selection never automatically follows completion. The caller must explicitly request the next buffer.
+
+Regression coverage: `DemoBufferSelectionStateTest` checks reset across all sidecars, one-step selection, tick reset, end-of-sequence behavior, empty sequences, invalid tick use, and null input rejection.
+
+This still does not implement a frame traversal, skip/abort dispatch, timing, or Android/gameplay integration.
