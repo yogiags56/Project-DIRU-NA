@@ -77,3 +77,17 @@ Added `DemoBufferTickTraceExecutor` as a deliberately dry-run scheduling slice.
 Regression coverage in `DemoBufferTickTraceExecutorTest` includes ordered group traversal, ordinary leaf traversal, skip allow-list behavior, partial traversal failure atomicity, empty groups, and no-selection rejection.
 
 This milestone validates scheduling and trace order only. It is not yet the source-faithful gameplay tick executor: opcode side effects and completion transitions still need explicit runtime adapters and tests.
+
+## Follow-up: skip/abort completion semantics
+
+The tick trace executor now applies the audited legacy skip rule to the private completion sidecar.
+
+- Skip allow-list remains exactly opcodes 5, 9, 10, 25, and 26.
+- A non-allow-listed opcode is skipped by the dispatch plan and its corresponding runtime completion sidecar entry is marked complete immediately.
+- Allow-listed opcodes continue through their normal ordered dry-run dispatch and are not marked complete by the skip shortcut.
+- Decoded wire bytes and packed group backing arrays remain unchanged.
+- The selected buffer tick still advances once only after the complete record traversal succeeds.
+
+Regression coverage asserts that opcode 4 is completed by skip mode while opcodes 5 and 9 remain active, and that the group is therefore not yet complete.
+
+This remains a dispatch/sidecar compatibility slice. Allow-listed opcode gameplay effects and their normal completion transitions are not implemented here.
