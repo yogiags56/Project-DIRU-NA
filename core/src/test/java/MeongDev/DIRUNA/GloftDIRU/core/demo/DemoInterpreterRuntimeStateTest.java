@@ -103,16 +103,6 @@ public class DemoInterpreterRuntimeStateTest {
         assertArrayEquals(secondBytes, second.copyNormalizedBytes());
     }
 
-    @Test public void tickCounterRejectsOverflowWithoutWrapping() {
-        DemoInterpreterRuntimeState state = state(1,0, 7,7);
-        for (int i = 0; i < Integer.MAX_VALUE; i++) {
-            // Deliberately avoid an impractical loop; overflow is covered by
-            // the dedicated package-visible test seam below.
-            break;
-        }
-        assertEquals(0, state.tick());
-    }
-
     @Test public void emptyScriptHasNoSelectionAndCanReset() {
         DemoInterpreterRuntimeState state = state(0,0);
         assertEquals(0, state.bufferCount());
