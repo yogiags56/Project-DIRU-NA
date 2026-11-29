@@ -193,4 +193,51 @@ public class DemoTimedGateBufferExecutorTest {
         }
     }
 
+    @Test public void laterFailureReportsExactCommitBoundaryAndOriginalCause() {
+        byte[] completed = leaf(4, 16);
+        u16(completed, 14, 0);
+        byte[] unsupported = leaf(3, 8);
+        DemoBufferSelectionState selection = new DemoBufferSelectionState(
+                Arrays.asList(group(completed, unsupported)));
+        selection.resetAndSelectFirst();
+        selection.completeTick();
+
+        try {
+            new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
+                    selection, (short) 0, (short) 0, (short) 0, (short) 0);
+            fail("unsupported later record must fail closed");
+        } catch (DemoTimedGateBufferExecutor.ExecutionException failure) {
+            assertEquals(0, failure.bufferIndex());
+            assertEquals(1, failure.frameTick());
+            assertEquals(1, failure.failedSlotIndex());
+            assertEquals(1, failure.committedRecordCount());
+            assertTrue(failure.getCause() instanceof IllegalArgumentException);
+            assertEquals(1, selection.tickCounter());
+            assertEquals(1, selection.currentBuffer().slot(0).readBackingU8(1));
+        }
+    }
+
+    @Test public void retryAfterFailureIsExplicitlyRepeatableWithoutTickAdvance() {
+        byte[] completed = leaf(4, 16);
+        u16(completed, 14, 0);
+        DemoBufferSelectionState selection = new DemoBufferSelectionState(
+                Arrays.asList(group(completed, leaf(3, 8))));
+        selection.resetAndSelectFirst();
+        selection.completeTick();
+
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
+                        selection, (short) 0, (short) 0, (short) 0, (short) 0);
+                fail("unsupported later record must continue to fail closed");
+            } catch (DemoTimedGateBufferExecutor.ExecutionException failure) {
+                assertEquals(1, failure.frameTick());
+                assertEquals(1, failure.failedSlotIndex());
+                assertEquals(1, failure.committedRecordCount());
+                assertEquals(1, selection.tickCounter());
+                assertEquals(1, selection.currentBuffer().slot(0).readBackingU8(1));
+            }
+        }
+    }
+
 }
