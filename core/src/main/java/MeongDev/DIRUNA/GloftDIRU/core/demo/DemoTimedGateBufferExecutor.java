@@ -1,0 +1,103 @@
+package MeongDev.DIRUNA.GloftDIRU.core.demo;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Opt-in source-frame timed-gate traversal for one selected buffer.
+ *
+ * Every record is evaluated with the same frame tick. Record writes are
+ * committed in packed order using the existing per-record bounded adapter.
+ * The buffer tick advances exactly once after every record succeeds.
+ */
+public final class DemoTimedGateBufferExecutor {
+    public static final class RecordResult {
+        private final int slotIndex;
+        private final int opcode;
+        private final long limit;
+        private final boolean completionRequired;
+        private final int writesApplied;
+        private final boolean completionWritten;
+
+        private RecordResult(int slotIndex,
+                             DemoOpcodeTimedGateTransitionPlanner.Plan plan,
+                             DemoTimedGateMutationAdapter.ApplyResult applied) {
+            this.slotIndex = slotIndex;
+            this.opcode = plan.opcode();
+            this.limit = plan.limit();
+            this.completionRequired = plan.completionRequired();
+            this.writesApplied = applied.writesApplied();
+            this.completionWritten = applied.completionWritten();
+        }
+        public int slotIndex() { return slotIndex; }
+        public int opcode() { return opcode; }
+        public long limit() { return limit; }
+        public boolean completionRequired() { return completionRequired; }
+        public int writesApplied() { return writesApplied; }
+        public boolean completionWritten() { return completionWritten; }
+    }
+
+    public static final class TickResult {
+        private final int bufferIndex;
+        private final int frameTick;
+        private final int tickAfter;
+        private final List<RecordResult> records;
+
+        private TickResult(int bufferIndex, int frameTick, int tickAfter,
+                           List<RecordResult> records) {
+            this.bufferIndex = bufferIndex;
+            this.frameTick = frameTick;
+            this.tickAfter = tickAfter;
+            this.records = Collections.unmodifiableList(
+                    new ArrayList<RecordResult>(records));
+        }
+        public int bufferIndex() { return bufferIndex; }
+        public int frameTick() { return frameTick; }
+        public int tickAfter() { return tickAfter; }
+        public List<RecordResult> records() { return records; }
+    }
+
+    private final DemoOpcodeTimedGateTransitionPlanner planner =
+            new DemoOpcodeTimedGateTransitionPlanner();
+    private final DemoTimedGateMutationAdapter mutationAdapter =
+            new DemoTimedGateMutationAdapter();
+
+    /**
+     * Executes the audited timed-gate subset in selected-buffer order.
+     *
+     * The caller supplies one snapshot of player and interpolation coordinates
+     * for this frame. This method does not update interpolation state or run
+     * non-timed opcode handlers.
+     */
+    public TickResult executeCurrentBufferTick(DemoBufferSelectionState selection,
+                                               short playerX, short playerY,
+                                               short currentX, short currentY) {
+        if (selection == null)
+            throw new IllegalArgumentException("buffer selection is required");
+        if (!selection.hasSelection())
+            throw new IllegalStateException("cannot execute timed gates without a selected buffer");
+
+        DemoLegacyBufferLayout buffer = selection.currentBuffer();
+        int bufferIndex = selection.selectedIndex();
+        int frameTick = selection.tickCounter();
+        List<RecordResult> results = new ArrayList<RecordResult>(buffer.slotCount());
+
+        // Deliberately plan and apply one record at a time. The legacy packed
+        // backing array permits later records to observe earlier byte writes.
+        // Each record remains preflighted/atomic by the mutation adapter.
+        for (int i = 0; i < buffer.slotCount(); i++) {
+            DemoLegacyBufferLayout.RecordSlot slot = buffer.slot(i);
+            DemoOpcodeTimedGateTransitionPlanner.Plan plan = planner.plan(
+                    slot, frameTick, playerX, playerY, currentX, currentY);
+            DemoTimedGateMutationAdapter.ApplyResult applied =
+                    mutationAdapter.apply(slot, plan);
+            results.add(new RecordResult(i, plan, applied));
+        }
+
+        // A failed later record leaves earlier per-record commits intact, but
+        // never advances the frame clock or returns a successful TickResult.
+        selection.completeTick();
+        return new TickResult(bufferIndex, frameTick, selection.tickCounter(), results);
+    }
+}
