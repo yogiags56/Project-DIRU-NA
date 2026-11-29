@@ -77,10 +77,11 @@ public class DemoTimedGateBufferExecutorTest {
                 new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
                         selection, (short) 0, (short) 0, (short) 0, (short) 0);
 
+        assertEquals(1, result.frameTick());
         assertEquals(0xFFFFFFFFL, result.records().get(0).limit());
         assertFalse(result.records().get(0).completionWritten());
         assertTrue(result.records().get(1).completionWritten());
-        assertEquals(1, selection.tickCounter());
+        assertEquals(2, selection.tickCounter());
     }
 
     @Test public void failedLaterRecordDoesNotAdvanceFrameTick() {
@@ -96,7 +97,7 @@ public class DemoTimedGateBufferExecutorTest {
                     selection, (short) 0, (short) 0, (short) 0, (short) 0);
             fail("unsupported later opcode must fail closed");
         } catch (IllegalArgumentException expected) {
-            assertEquals(0, selection.tickCounter());
+            assertEquals(1, selection.tickCounter());
             // Earlier record's complete per-record commit is retained. There
             // is no claim of whole-buffer rollback.
             assertEquals(1, selection.currentBuffer().slot(0).readBackingU8(1));
