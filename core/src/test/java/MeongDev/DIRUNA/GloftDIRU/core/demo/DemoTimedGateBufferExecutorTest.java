@@ -131,4 +131,66 @@ public class DemoTimedGateBufferExecutorTest {
         assertTrue(result.records().isEmpty());
         assertEquals(1, result.tickAfter());
     }
+    @Test public void threeSiblingRecordsShareOneTickAcrossMixedTimedOpcodes() {
+        byte[] first = leaf(4, 16);
+        u16(first, 14, 0);
+        byte[] second = leaf(6, 8);
+        u32(second, 2, 1);
+        byte[] third = leaf(4, 16);
+        u16(third, 14, 2);
+
+        DemoBufferSelectionState selection = new DemoBufferSelectionState(
+                Arrays.asList(group(first, second, third)));
+        selection.resetAndSelectFirst();
+        selection.completeTick();
+        selection.completeTick(); // all siblings must see frame tick 2
+
+        DemoTimedGateBufferExecutor.TickResult result =
+                new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
+                        selection, (short) 0, (short) 0, (short) 0, (short) 0);
+
+        assertEquals(2, result.frameTick());
+        assertEquals(3, result.records().size());
+        assertTrue(result.records().get(0).completionWritten());
+        assertTrue(result.records().get(1).completionWritten());
+        assertFalse(result.records().get(2).completionWritten());
+        assertEquals(3, result.tickAfter());
+        assertEquals(3, selection.tickCounter());
+    }
+
+    @Test public void topLevelLeafExecutesAsSingleRecordFrame() {
+        byte[] timed = leaf(4, 16);
+        u16(timed, 14, 0);
+        DemoBufferSelectionState selection = new DemoBufferSelectionState(
+                Arrays.asList(DemoLegacyBufferLayout.topLevelLeaf(timed)));
+        selection.resetAndSelectFirst();
+
+        DemoTimedGateBufferExecutor.TickResult result =
+                new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
+                        selection, (short) 0, (short) 0, (short) 0, (short) 0);
+
+        assertEquals(0, result.frameTick());
+        assertEquals(1, result.records().size());
+        assertFalse(result.records().get(0).completionWritten());
+        assertEquals(1, selection.tickCounter());
+    }
+
+    @Test public void firstRecordFailureLeavesFrameTickAndFollowingSiblingUntouched() {
+        byte[] unsupported = leaf(3, 8);
+        byte[] following = leaf(4, 16);
+        u16(following, 14, 0);
+        DemoBufferSelectionState selection = new DemoBufferSelectionState(
+                Arrays.asList(group(unsupported, following)));
+        selection.resetAndSelectFirst();
+
+        try {
+            new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
+                    selection, (short) 0, (short) 0, (short) 0, (short) 0);
+            fail("unsupported first record must fail closed");
+        } catch (IllegalArgumentException expected) {
+            assertEquals(0, selection.tickCounter());
+            assertEquals(0, selection.currentBuffer().slot(1).readBackingU8(1));
+        }
+    }
+
 }
