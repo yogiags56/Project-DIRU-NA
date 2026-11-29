@@ -12,6 +12,34 @@ import java.util.List;
  * The buffer tick advances exactly once after every record succeeds.
  */
 public final class DemoTimedGateBufferExecutor {
+    /**
+     * Fail-closed frame error. Earlier records may already have committed
+     * atomically; the failed record is not counted as committed.
+     */
+    public static final class ExecutionException extends IllegalArgumentException {
+        private final int bufferIndex;
+        private final int frameTick;
+        private final int failedSlotIndex;
+        private final int committedRecordCount;
+
+        private ExecutionException(int bufferIndex, int frameTick,
+                                   int failedSlotIndex, int committedRecordCount,
+                                   RuntimeException cause) {
+            super("timed-gate buffer " + bufferIndex + " frame " + frameTick
+                    + " failed at slot " + failedSlotIndex
+                    + " after " + committedRecordCount + " committed record(s): "
+                    + cause.getMessage(), cause);
+            this.bufferIndex = bufferIndex;
+            this.frameTick = frameTick;
+            this.failedSlotIndex = failedSlotIndex;
+            this.committedRecordCount = committedRecordCount;
+        }
+        public int bufferIndex() { return bufferIndex; }
+        public int frameTick() { return frameTick; }
+        public int failedSlotIndex() { return failedSlotIndex; }
+        public int committedRecordCount() { return committedRecordCount; }
+    }
+
     public static final class RecordResult {
         private final int slotIndex;
         private final int opcode;
@@ -88,11 +116,16 @@ public final class DemoTimedGateBufferExecutor {
         // Each record remains preflighted/atomic by the mutation adapter.
         for (int i = 0; i < buffer.slotCount(); i++) {
             DemoLegacyBufferLayout.RecordSlot slot = buffer.slot(i);
-            DemoOpcodeTimedGateTransitionPlanner.Plan plan = planner.plan(
-                    slot, frameTick, playerX, playerY, currentX, currentY);
-            DemoTimedGateMutationAdapter.ApplyResult applied =
-                    mutationAdapter.apply(slot, plan);
-            results.add(new RecordResult(i, plan, applied));
+            try {
+                DemoOpcodeTimedGateTransitionPlanner.Plan plan = planner.plan(
+                        slot, frameTick, playerX, playerY, currentX, currentY);
+                DemoTimedGateMutationAdapter.ApplyResult applied =
+                        mutationAdapter.apply(slot, plan);
+                results.add(new RecordResult(i, plan, applied));
+            } catch (RuntimeException failure) {
+                throw new ExecutionException(bufferIndex, frameTick, i,
+                        results.size(), failure);
+            }
         }
 
         // A failed later record leaves earlier per-record commits intact, but
