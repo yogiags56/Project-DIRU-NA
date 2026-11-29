@@ -71,6 +71,7 @@ public class DemoTimedGateBufferExecutorTest {
         DemoBufferSelectionState selection = new DemoBufferSelectionState(
                 Arrays.asList(group(first, second)));
         selection.resetAndSelectFirst();
+        selection.completeTick(); // frame tick 1: second gate is strictly past zero
 
         DemoTimedGateBufferExecutor.TickResult result =
                 new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
@@ -88,6 +89,7 @@ public class DemoTimedGateBufferExecutorTest {
         DemoBufferSelectionState selection = new DemoBufferSelectionState(
                 Arrays.asList(group(timed, leaf(3, 2))));
         selection.resetAndSelectFirst();
+        selection.completeTick(); // first record completes before unsupported sibling
 
         try {
             new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
