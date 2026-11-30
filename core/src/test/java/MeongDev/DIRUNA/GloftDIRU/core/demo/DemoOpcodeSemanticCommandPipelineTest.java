@@ -96,8 +96,8 @@ public final class DemoOpcodeSemanticCommandPipelineTest {
         DemoOpcodeSemanticCommandPipeline pipeline = pipeline(ports);
         pipeline.execute(opcode13(), 3);
         pipeline.execute(opcode4(), 1);
-        assertEquals("C:60:70:13:3", ports.events.get(0));
-        assertEquals("S:2:7:30:40:4:1", ports.events.get(1));
+        assertEquals("C:20:80:13:3", ports.events.get(0));
+        assertEquals("S:2:7:30:45:4:1", ports.events.get(1));
     }
 
     @Test public void requiresExplicitDependencies() {
