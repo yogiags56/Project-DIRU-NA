@@ -28,3 +28,7 @@ Branch CI runs #1061–#1068 completed successfully before this addition. #1067 
 2. Add a batch coordinator only after source ordering and script tick ownership are proven for the actual interpreter.
 3. Integrate controller coordinate publication and renderer sprite lookup through concrete adapters.
 4. Do not call this a playable interpreter until script traversal, stage side effects, and rendering are connected and exercised with a real stage payload.
+
+## CI correction: interpolation expectations
+
+Runs #1069–#1073 show the pipeline test compiled but one ordering test asserted incorrect interpolated coordinates. The evaluator uses the legacy weighted interpolation formula; the test had expected values from linear progress in the opposite direction. Corrected expected opcode-13 output at tick 3/duration 4 to (20,80), and opcode-4 output at tick 1/duration 4 to (30,45). Production evaluator logic was not changed. New CI must confirm this correction.
