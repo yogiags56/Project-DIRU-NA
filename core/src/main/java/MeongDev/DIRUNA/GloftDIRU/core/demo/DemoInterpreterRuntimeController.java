@@ -62,6 +62,7 @@ public final class DemoInterpreterRuntimeController {
     private final java.util.List<DemoLegacyBufferLayout> runtimeLayouts;
     private final OverlayState overlayState = new OverlayState();
     private long textRevealBaselineMillis;
+    private DemoFrameCoordinateSnapshot frameCoordinateSnapshot;
 
     public DemoInterpreterRuntimeController(
             DemoScriptNormalizer.NormalizedScript script, long initialTimeMillis) {
@@ -73,6 +74,22 @@ public final class DemoInterpreterRuntimeController {
     }
 
     public DemoInterpreterRuntimeState runtimeState() { return runtimeState; }
+
+    /** Publishes one immutable coordinate sample for the next timed-gate frame. */
+    public void updateFrameCoordinates(short playerX, short playerY,
+                                       short currentX, short currentY) {
+        frameCoordinateSnapshot = new DemoFrameCoordinateSnapshot(
+                playerX, playerY, currentX, currentY);
+    }
+
+    DemoFrameCoordinateSnapshot frameCoordinateSnapshot() {
+        return frameCoordinateSnapshot;
+    }
+
+    boolean isCurrentFrameCoordinateSnapshot(DemoFrameCoordinateSnapshot snapshot) {
+        return frameCoordinateSnapshot == snapshot;
+    }
+
 
     int selectedBufferIndex() { return runtimeState.selectedBufferIndex(); }
     int frameTick() { return runtimeState.tick(); }
@@ -172,6 +189,7 @@ public final class DemoInterpreterRuntimeController {
     public void reset(long nowMillis) {
         requireNonNegativeTime(nowMillis);
         runtimeState.reset();
+        frameCoordinateSnapshot = null;
         overlayState.reset();
         textRevealBaselineMillis = nowMillis;
     }
