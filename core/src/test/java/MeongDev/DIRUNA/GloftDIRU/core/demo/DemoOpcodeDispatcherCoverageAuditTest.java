@@ -12,7 +12,7 @@ public final class DemoOpcodeDispatcherCoverageAuditTest {
     }
 
     @Test public void recordsCurrentDescriptorCoverageWithoutClaimingFullRuntimeSupport() {
-        assertEquals(set(1,2,4,5,6,8,9,11,13,16,17,18,25,26,27),
+        assertEquals(set(1,2,4,5,6,8,9,10,11,13,14,15,16,17,18,25,26,27),
                 DemoOpcodeOperandDescriptor.all().keySet());
     }
 
@@ -32,7 +32,7 @@ public final class DemoOpcodeDispatcherCoverageAuditTest {
 
     @Test public void dryRunRegistryIsOnlyTheIntersectionOfDescriptorAndPlanCoverage() {
         DemoOpcodeHandlerRegistry registry = DemoOpcodeHandlerRegistry.dryRunRegistry();
-        Set<Integer> expected = set(1,2,4,5,6,8,9,11,13,16,17,18,25,26,27);
+        Set<Integer> expected = set(1,2,4,5,6,8,9,10,11,13,14,15,16,17,18,25,26,27);
         assertEquals(expected, registry.handlers().keySet());
         for (int opcode = 1; opcode <= 27; opcode++) {
             assertEquals(expected.contains(opcode), registry.supports(opcode));
@@ -46,9 +46,9 @@ public final class DemoOpcodeDispatcherCoverageAuditTest {
         assertTrue(DemoOpcodeDispatchPlan.forOpcode(14, false) != null);
         assertTrue(DemoOpcodeDispatchPlan.forOpcode(15, false) != null);
         assertFalse(registry.supports(7));
-        assertFalse(registry.supports(10));
-        assertFalse(registry.supports(14));
-        assertFalse(registry.supports(15));
+        assertTrue(registry.supports(10));
+        assertTrue(registry.supports(14));
+        assertTrue(registry.supports(15));
     }
 
     @Test public void unsupportedOpcodeFamiliesStayExplicitlyOutsideDispatch() {
