@@ -31,3 +31,7 @@ CI workflows #1051 and #1052 passed for the prior descriptor expansion. New sema
 2. Add a narrow runtime port interface for coordinate publication and sprite-frame drawing.
 3. Add a command applier with explicit side-effect ordering and tests using fake ports.
 4. Integrate only after proving source update cadence; do not substitute gameplay simulation tick for script-buffer tick.
+
+## CI correction note
+
+Runs #1057–#1059 exposed a test compilation error: the adapter immutability test called a nonexistent `DemoLegacyBufferLayout.copyBytes()` API. The production layout intentionally exposes bounded reads rather than a raw byte-array copy. The test now snapshots the five relevant opcode-13 operands using `RecordSlot.readBackingU16`, invokes the adapter, and verifies those operands are unchanged. This keeps the production API narrow and tests the actual immutability contract.
