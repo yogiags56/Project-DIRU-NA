@@ -45,18 +45,18 @@ public final class DemoOpcodeTimedGateTransitionPlanner {
             new DemoOpcodeTimedGateEvaluator();
 
     public Plan plan(DemoLegacyBufferLayout.RecordSlot slot, int tick,
-                     short playerX, short playerY, short currentX, short currentY) {
+                     short cameraOffsetX, short cameraOffsetY, short scriptInterpolationX, short scriptInterpolationY) {
         if (slot == null) throw new IllegalArgumentException("record slot is required");
         int opcode = slot.opcode();
         DemoOpcodeTimedGateEvaluator.Result evaluation = evaluator.evaluate(
-                slot, tick, playerX, playerY, currentX, currentY);
+                slot, tick, cameraOffsetX, cameraOffsetY, scriptInterpolationX, scriptInterpolationY);
 
         List<ByteWrite> writes = new ArrayList<ByteWrite>();
         if (opcode == 1 || opcode == 13) {
             appendResolvedCoordinate(slot, writes, 8,
-                    opcode == 1 ? playerX : currentX);
+                    opcode == 1 ? cameraOffsetX : scriptInterpolationX);
             appendResolvedCoordinate(slot, writes, 10,
-                    opcode == 1 ? playerY : currentY);
+                    opcode == 1 ? cameraOffsetY : scriptInterpolationY);
         }
         // Legacy writes the completion byte only after sentinel resolution.
         if (evaluation.completionRequired()) writes.add(new ByteWrite(1, 1));
