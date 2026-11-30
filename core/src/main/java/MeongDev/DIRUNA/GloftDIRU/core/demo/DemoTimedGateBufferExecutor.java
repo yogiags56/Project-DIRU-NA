@@ -91,6 +91,46 @@ public final class DemoTimedGateBufferExecutor {
     private final DemoTimedGateMutationAdapter mutationAdapter =
             new DemoTimedGateMutationAdapter();
 
+
+    /**
+     * Executes the audited timed-gate subset against the canonical interpreter
+     * controller. The controller remains the sole owner of selection, tick,
+     * and completion state.
+     */
+    public TickResult executeCurrentBufferTick(DemoInterpreterRuntimeController controller,
+                                               short playerX, short playerY,
+                                               short currentX, short currentY) {
+        if (controller == null)
+            throw new IllegalArgumentException("runtime controller is required");
+        DemoTimedGateRuntimePort port = new DemoTimedGateRuntimePort(controller);
+        DemoTimedGateRuntimePort.FrameSnapshot frame = port.beginFrame();
+        List<RecordResult> results = new ArrayList<RecordResult>(frame.slotCount());
+
+        for (int i = 0; i < frame.slotCount(); i++) {
+            try {
+                DemoLegacyBufferLayout.RecordSlot slot = port.record(frame, i);
+                DemoOpcodeTimedGateTransitionPlanner.Plan plan = planner.plan(
+                        slot, frame.frameTick(), playerX, playerY, currentX, currentY);
+                DemoTimedGateMutationAdapter.ApplyResult applied =
+                        mutationAdapter.apply(slot, plan);
+                if (applied.completionWritten()) port.publishCompletion(frame, i);
+                results.add(new RecordResult(i, plan, applied));
+            } catch (RuntimeException failure) {
+                throw new ExecutionException(frame.bufferIndex(), frame.frameTick(),
+                        i, results.size(), failure);
+            }
+        }
+
+        try {
+            port.completeFrame(frame);
+        } catch (RuntimeException failure) {
+            throw new ExecutionException(frame.bufferIndex(), frame.frameTick(),
+                    frame.slotCount(), results.size(), failure);
+        }
+        return new TickResult(frame.bufferIndex(), frame.frameTick(),
+                controller.frameTick(), results);
+    }
+
     /**
      * Executes the audited timed-gate subset in selected-buffer order.
      *
