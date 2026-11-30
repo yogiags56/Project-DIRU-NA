@@ -101,15 +101,15 @@ public class DemoTimedGateRuntimePortTest {
         DemoFrameCoordinateSnapshot coordinates =
                 new DemoFrameCoordinateSnapshot((short) 11, (short) -12,
                         (short) 23, (short) -24);
-        controller.updateFrameCoordinates(coordinates.playerX(), coordinates.playerY(),
-                coordinates.currentX(), coordinates.currentY());
+        controller.updateFrameCoordinates(coordinates.cameraOffsetX(), coordinates.cameraOffsetY(),
+                coordinates.scriptInterpolationX(), coordinates.scriptInterpolationY());
         DemoTimedGateRuntimePort port = new DemoTimedGateRuntimePort(controller);
         DemoTimedGateRuntimePort.FrameSnapshot frame = port.beginFrame();
 
-        assertEquals(11, port.coordinates(frame).playerX());
-        assertEquals(-12, port.coordinates(frame).playerY());
-        assertEquals(23, port.coordinates(frame).currentX());
-        assertEquals(-24, port.coordinates(frame).currentY());
+        assertEquals(11, port.coordinates(frame).cameraOffsetX());
+        assertEquals(-12, port.coordinates(frame).cameraOffsetY());
+        assertEquals(23, port.coordinates(frame).scriptInterpolationX());
+        assertEquals(-24, port.coordinates(frame).scriptInterpolationY());
 
         controller.updateFrameCoordinates((short) 99, (short) 99,
                 (short) 99, (short) 99);
