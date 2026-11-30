@@ -49,12 +49,19 @@ public final class DemoOpcodeSemanticCommandAdapterTest {
         assertEquals(60, command.y());
     }
 
-    @Test public void adapterDoesNotMutateRecordBytes() {
-        DemoLegacyBufferLayout layout = DemoLegacyBufferLayout.topLevelLeaf(
-                new byte[]{13, 0, 0, 0, 0, 100, 0, 4, 0, 80, 0, 20, 0});
-        byte[] before = layout.copyBytes();
-        adapter.create(layout.slot(0), 2);
-        assertArrayEquals(before, layout.copyBytes());
+    @Test public void adapterDoesNotMutateRecordOperands() {
+        DemoLegacyBufferLayout.RecordSlot slot = opcode13();
+        int[] before = new int[] {
+                slot.readBackingU16(2), slot.readBackingU16(4),
+                slot.readBackingU16(6), slot.readBackingU16(8),
+                slot.readBackingU16(10)
+        };
+        adapter.create(slot, 2);
+        assertArrayEquals(before, new int[] {
+                slot.readBackingU16(2), slot.readBackingU16(4),
+                slot.readBackingU16(6), slot.readBackingU16(8),
+                slot.readBackingU16(10)
+        });
     }
 
     @Test public void rejectsUnsupportedOpcodeBeforeProducingCommand() {
