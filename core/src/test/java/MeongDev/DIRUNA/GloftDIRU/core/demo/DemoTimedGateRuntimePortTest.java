@@ -55,6 +55,8 @@ public class DemoTimedGateRuntimePortTest {
     @Test public void staleFrameSnapshotCannotPublishOrAdvanceCanonicalTick() {
         DemoInterpreterRuntimeController controller =
                 new DemoInterpreterRuntimeController(opcode4Script(), 0L);
+        controller.updateFrameCoordinates((short) 1, (short) 2,
+                (short) 3, (short) 4);
         DemoTimedGateRuntimePort port = new DemoTimedGateRuntimePort(controller);
         DemoTimedGateRuntimePort.FrameSnapshot snapshot = port.beginFrame();
         controller.advanceTick();
