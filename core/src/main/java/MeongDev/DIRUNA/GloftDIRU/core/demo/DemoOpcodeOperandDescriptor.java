@@ -100,6 +100,23 @@ public final class DemoOpcodeOperandDescriptor {
                 r(13,8,ReadKind.U16_LE,"x sentinel/value"),
                 r(13,10,ReadKind.U16_LE,"y sentinel/value")));
 
+        // Standalone opcode 10 falls through opcode 13 in cVoid().
+        // Its own +2 byte is consumed before the shared interpolation sentinels.
+        add(map, 10, labels(10,13), reads(
+                r(10,2,ReadKind.U8,"animation state"),
+                r(13,8,ReadKind.U16_LE,"x sentinel/value"),
+                r(13,10,ReadKind.U16_LE,"y sentinel/value"),
+                r(13,6,ReadKind.U16_LE,"frame limit")));
+
+        // Standalone 14/15 set the direction flag and completion byte, then
+        // fall through 12 to publish the script coordinate pair.
+        add(map, 14, labels(14,12), reads(
+                r(12,2,ReadKind.U16_LE,"script coordinate x"),
+                r(12,4,ReadKind.U16_LE,"script coordinate y")));
+        add(map, 15, labels(15,12), reads(
+                r(12,2,ReadKind.U16_LE,"script coordinate x"),
+                r(12,4,ReadKind.U16_LE,"script coordinate y")));
+
         // 16/17/18 fall through 14/15 and then 12. Dynamic +2/+4 and +5/+7
         // reads are represented as the union of source branches.
         add(map, 16, labels(16,14,12), reads(
