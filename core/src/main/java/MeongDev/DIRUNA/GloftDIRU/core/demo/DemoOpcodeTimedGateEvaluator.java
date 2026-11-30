@@ -46,12 +46,12 @@ public final class DemoOpcodeTimedGateEvaluator {
 
     /**
      * Evaluates one entry using the same signed-short/u32 reads as the pinned
-     * legacy source. currentX/currentY are used only for opcode-13 sentinels;
-     * playerX/playerY are used only for opcode-1 sentinels.
+     * legacy source. scriptInterpolationX/scriptInterpolationY are used only for opcode-13 sentinels;
+     * cameraOffsetX/cameraOffsetY are used only for opcode-1 sentinels.
      */
     public Result evaluate(DemoLegacyBufferLayout.RecordSlot slot, int tick,
-                           short playerX, short playerY,
-                           short currentX, short currentY) {
+                           short cameraOffsetX, short cameraOffsetY,
+                           short scriptInterpolationX, short scriptInterpolationY) {
         if (slot == null) throw new IllegalArgumentException("record slot is required");
         if (tick < 0) throw new IllegalArgumentException("tick must be non-negative");
         int opcode = slot.opcode();
@@ -69,8 +69,8 @@ public final class DemoOpcodeTimedGateEvaluator {
             limit = (short) operands.readU16LE(6);
             x = (short) operands.readU16LE(8);
             y = (short) operands.readU16LE(10);
-            if (x == UNRESOLVED_COORDINATE_SENTINEL) x = playerX;
-            if (y == UNRESOLVED_COORDINATE_SENTINEL) y = playerY;
+            if (x == UNRESOLVED_COORDINATE_SENTINEL) x = cameraOffsetX;
+            if (y == UNRESOLVED_COORDINATE_SENTINEL) y = cameraOffsetY;
             hasCoordinates = true;
         } else if (opcode == 4) {
             limit = (short) operands.readU16LE(14);
@@ -80,8 +80,8 @@ public final class DemoOpcodeTimedGateEvaluator {
             limit = (short) operands.readU16LE(6);
             x = (short) operands.readU16LE(8);
             y = (short) operands.readU16LE(10);
-            if (x == UNRESOLVED_COORDINATE_SENTINEL) x = currentX;
-            if (y == UNRESOLVED_COORDINATE_SENTINEL) y = currentY;
+            if (x == UNRESOLVED_COORDINATE_SENTINEL) x = scriptInterpolationX;
+            if (y == UNRESOLVED_COORDINATE_SENTINEL) y = scriptInterpolationY;
             hasCoordinates = true;
         }
 
