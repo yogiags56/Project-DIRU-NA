@@ -74,6 +74,25 @@ public final class DemoInterpreterRuntimeController {
 
     public DemoInterpreterRuntimeState runtimeState() { return runtimeState; }
 
+    int selectedBufferIndex() { return runtimeState.selectedBufferIndex(); }
+    int frameTick() { return runtimeState.tick(); }
+
+    DemoLegacyBufferLayout.RecordSlot runtimeRecordSlot(int bufferIndex, int slotIndex) {
+        checkedBuffer(bufferIndex);
+        return checkedLayout(bufferIndex).slot(slotIndex);
+    }
+
+    void completeFrame(int expectedBufferIndex, int expectedFrameTick) {
+        if (runtimeState.selectedBufferIndex() != expectedBufferIndex
+                || runtimeState.tick() != expectedFrameTick) {
+            throw new IllegalStateException("stale timed-gate frame: expected buffer "
+                    + expectedBufferIndex + " tick " + expectedFrameTick
+                    + " but runtime is buffer " + runtimeState.selectedBufferIndex()
+                    + " tick " + runtimeState.tick());
+        }
+        runtimeState.advanceTick();
+    }
+
     /** Ordinary leaf uses slot 0; packed groups use their ordered child index. */
     public boolean isRecordComplete(int bufferIndex, int slotIndex) {
         return recordState(bufferIndex, slotIndex).isCompleted();
