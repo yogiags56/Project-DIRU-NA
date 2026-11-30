@@ -72,6 +72,7 @@ public class DemoTimedGateRuntimePortTest {
         DemoInterpreterRuntimeController controller =
                 new DemoInterpreterRuntimeController(opcode4Script(), 0L);
         byte[] before = controller.runtimeState().buffers().get(0).copyNormalizedBytes();
+        controller.advanceTick(); // opcode 4 completes only when tick > its zero limit
 
         new DemoTimedGateBufferExecutor().executeCurrentBufferTick(
                 controller, (short) 0, (short) 0, (short) 0, (short) 0);
