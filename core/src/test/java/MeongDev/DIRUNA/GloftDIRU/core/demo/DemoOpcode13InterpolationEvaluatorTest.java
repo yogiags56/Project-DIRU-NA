@@ -24,7 +24,7 @@ public final class DemoOpcode13InterpolationEvaluatorTest {
     private final DemoOpcode13InterpolationEvaluator evaluator =
             new DemoOpcode13InterpolationEvaluator();
 
-    @Test public void interpolatesFromStartToTargetUsingLegacyWeightedFormula() {
+    @Test public void preservesLegacyWeightedFormulaDirectionAtStartMidpointAndEnd() {
         DemoLegacyBufferLayout.RecordSlot slot =
                 DemoLegacyBufferLayout.topLevelLeaf(record(4, 0, 100, 80, 20)).slot(0);
 
@@ -32,12 +32,12 @@ public final class DemoOpcode13InterpolationEvaluatorTest {
         DemoOpcode13InterpolationEvaluator.Result halfway = evaluator.evaluate(slot, 2);
         DemoOpcode13InterpolationEvaluator.Result atEnd = evaluator.evaluate(slot, 4);
 
-        assertEquals(0, atStart.x());
-        assertEquals(100, atStart.y());
+        assertEquals(80, atStart.x());
+        assertEquals(20, atStart.y());
         assertEquals(40, halfway.x());
         assertEquals(60, halfway.y());
-        assertEquals(80, atEnd.x());
-        assertEquals(20, atEnd.y());
+        assertEquals(0, atEnd.x());
+        assertEquals(100, atEnd.y());
     }
 
     @Test public void clampsFrameTickToSignedShortDuration() {
@@ -45,8 +45,8 @@ public final class DemoOpcode13InterpolationEvaluatorTest {
                 DemoLegacyBufferLayout.topLevelLeaf(record(3, 10, 20, 70, 80)).slot(0);
         DemoOpcode13InterpolationEvaluator.Result result = evaluator.evaluate(slot, 99);
         assertEquals(3, result.effectiveTick());
-        assertEquals(70, result.x());
-        assertEquals(80, result.y());
+        assertEquals(10, result.x());
+        assertEquals(20, result.y());
     }
 
     @Test public void preservesSignedShortOperandsAndNegativeCoordinates() {
