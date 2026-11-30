@@ -58,6 +58,8 @@ public final class DemoInterpreterRuntimeController {
     }
 
     private final DemoInterpreterRuntimeState runtimeState;
+    /** Private mutable compatibility layouts aligned with canonical RecordState buffers. */
+    private final java.util.List<DemoLegacyBufferLayout> runtimeLayouts;
     private final OverlayState overlayState = new OverlayState();
     private long textRevealBaselineMillis;
 
@@ -66,10 +68,84 @@ public final class DemoInterpreterRuntimeController {
         if (initialTimeMillis < 0)
             throw new IllegalArgumentException("initial time must be non-negative");
         runtimeState = new DemoInterpreterRuntimeState(script);
+        runtimeLayouts = buildAndValidateLayouts(script, runtimeState);
         textRevealBaselineMillis = initialTimeMillis;
     }
 
     public DemoInterpreterRuntimeState runtimeState() { return runtimeState; }
+
+    /** Ordinary leaf uses slot 0; packed groups use their ordered child index. */
+    public boolean isRecordComplete(int bufferIndex, int slotIndex) {
+        return recordState(bufferIndex, slotIndex).isCompleted();
+    }
+
+    /** Group completion is derived exclusively from canonical child state. */
+    public boolean isBufferComplete(int bufferIndex) {
+        return checkedBuffer(bufferIndex).isCompleted();
+    }
+
+    /** Publishes completion only to the canonical RecordState owner. */
+    public void markRecordComplete(int bufferIndex, int slotIndex) {
+        recordState(bufferIndex, slotIndex).setCompleted(true);
+    }
+
+    public int runtimeLayoutSlotCount(int bufferIndex) {
+        return checkedLayout(bufferIndex).slotCount();
+    }
+
+    public boolean runtimeLayoutMatchesRecord(int bufferIndex, int slotIndex) {
+        return checkedLayout(bufferIndex).slot(slotIndex).opcode()
+                == recordState(bufferIndex, slotIndex).opcode();
+    }
+
+    private DemoInterpreterRuntimeState.RecordState recordState(int bufferIndex, int slotIndex) {
+        DemoInterpreterRuntimeState.RecordState buffer = checkedBuffer(bufferIndex);
+        if (buffer.isGroup()) {
+            if (slotIndex < 0 || slotIndex >= buffer.children().size())
+                throw new IndexOutOfBoundsException("record slot " + slotIndex);
+            return buffer.children().get(slotIndex);
+        }
+        if (slotIndex != 0) throw new IndexOutOfBoundsException("leaf record slot " + slotIndex);
+        return buffer;
+    }
+
+    private DemoInterpreterRuntimeState.RecordState checkedBuffer(int index) {
+        if (index < 0 || index >= runtimeState.bufferCount())
+            throw new IndexOutOfBoundsException("buffer index " + index);
+        return runtimeState.buffers().get(index);
+    }
+
+    private DemoLegacyBufferLayout checkedLayout(int index) {
+        if (index < 0 || index >= runtimeLayouts.size())
+            throw new IndexOutOfBoundsException("buffer index " + index);
+        return runtimeLayouts.get(index);
+    }
+
+    private static java.util.List<DemoLegacyBufferLayout> buildAndValidateLayouts(
+            DemoScriptNormalizer.NormalizedScript script,
+            DemoInterpreterRuntimeState state) {
+        java.util.List<DemoLegacyBufferLayout> layouts =
+                new java.util.ArrayList<DemoLegacyBufferLayout>(script.recordCount());
+        for (int i = 0; i < script.recordCount(); i++) {
+            byte[] normalized = script.copyRecord(i);
+            DemoLegacyBufferLayout layout = (normalized[0] & 0xFF) == 0
+                    ? DemoLegacyBufferLayout.packedGroup(normalized)
+                    : DemoLegacyBufferLayout.topLevelLeaf(normalized);
+            DemoInterpreterRuntimeState.RecordState record = state.buffers().get(i);
+            int expectedSlots = record.isGroup() ? record.children().size() : 1;
+            if (layout.slotCount() != expectedSlots)
+                throw new IllegalArgumentException("runtime layout slot count mismatch at buffer " + i);
+            for (int slot = 0; slot < expectedSlots; slot++) {
+                int expectedOpcode = record.isGroup()
+                        ? record.children().get(slot).opcode() : record.opcode();
+                if (layout.slot(slot).opcode() != expectedOpcode)
+                    throw new IllegalArgumentException("runtime layout opcode mismatch at buffer "
+                            + i + " slot " + slot);
+            }
+            layouts.add(layout);
+        }
+        return java.util.Collections.unmodifiableList(layouts);
+    }
     public OverlayState overlayState() { return overlayState; }
     public long textRevealBaselineMillis() { return textRevealBaselineMillis; }
 
