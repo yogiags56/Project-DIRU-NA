@@ -49,6 +49,29 @@ public final class DemoExecutionSession {
         return result;
     }
 
+    /**
+     * Executes one audited opcode-4 or opcode-13 semantic command in session order.
+     * The session advances its record cursor and tick only after the runtime port
+     * returns successfully. Other opcodes must continue through the dry-run path
+     * until their semantic adapters have been independently audited.
+     */
+    public DemoOpcodeSemanticCommand stepSemantic(DemoOpcodeSemanticCommandPipeline pipeline) {
+        if (pipeline == null)
+            throw new IllegalArgumentException("semantic command pipeline is required");
+        DemoLegacyBufferLayout.RecordSlot slot = currentSlot();
+        if (slot == null) throw new IllegalStateException("execution session is exhausted");
+        if (runtime.skipRequested())
+            throw new IllegalStateException("semantic execution is disabled while skip is requested");
+        int opcode = slot.opcode();
+        if (opcode != 4 && opcode != 13)
+            throw new IllegalArgumentException("semantic session step supports only opcodes 4 and 13");
+        DemoOpcodeSemanticCommand command = pipeline.execute(slot, runtime.tick());
+        runtime.advanceTick();
+        childIndex++;
+        normalizeCursor();
+        return command;
+    }
+
     public void setSkipRequested(boolean value) {
         runtime.setSkipRequested(value);
     }
