@@ -14,7 +14,7 @@ public class DemoTimedGateRuntimePortTest {
 
     private static DemoScriptNormalizer.NormalizedScript unsupportedScript() {
         return DemoScriptNormalizer.normalize(DemoScriptRecordDecoder.decode(
-                new byte[]{1, 0, 3, 0, 0, 0, 0, 0, 0}));
+                new byte[]{1, 0, 7}));
     }
 
     @Test public void executorUsesCanonicalTickAndPublishesCanonicalCompletion() {
