@@ -3,24 +3,24 @@ package MeongDev.DIRUNA.GloftDIRU.core.demo;
 /**
  * Immutable per-frame coordinate sample shared by every timed-gate record.
  * Values retain the legacy signed-short representation; conversion from
- * gameplay tile/interpolation state remains the session owner's responsibility.
+ * camera-follow and script-interpolation state remains the session owner's responsibility.
  */
 public final class DemoFrameCoordinateSnapshot {
-    private final short playerX;
-    private final short playerY;
-    private final short currentX;
-    private final short currentY;
+    private final short cameraOffsetX;
+    private final short cameraOffsetY;
+    private final short scriptInterpolationX;
+    private final short scriptInterpolationY;
 
-    public DemoFrameCoordinateSnapshot(short playerX, short playerY,
-                                        short currentX, short currentY) {
-        this.playerX = playerX;
-        this.playerY = playerY;
-        this.currentX = currentX;
-        this.currentY = currentY;
+    public DemoFrameCoordinateSnapshot(short cameraOffsetX, short cameraOffsetY,
+                                        short scriptInterpolationX, short scriptInterpolationY) {
+        this.cameraOffsetX = cameraOffsetX;
+        this.cameraOffsetY = cameraOffsetY;
+        this.scriptInterpolationX = scriptInterpolationX;
+        this.scriptInterpolationY = scriptInterpolationY;
     }
 
-    public short playerX() { return playerX; }
-    public short playerY() { return playerY; }
-    public short currentX() { return currentX; }
-    public short currentY() { return currentY; }
+    public short cameraOffsetX() { return cameraOffsetX; }
+    public short cameraOffsetY() { return cameraOffsetY; }
+    public short scriptInterpolationX() { return scriptInterpolationX; }
+    public short scriptInterpolationY() { return scriptInterpolationY; }
 }
