@@ -102,15 +102,25 @@ public final class DemoTimedGateBufferExecutor {
                                                short currentX, short currentY) {
         if (controller == null)
             throw new IllegalArgumentException("runtime controller is required");
+        controller.updateFrameCoordinates(playerX, playerY, currentX, currentY);
+        return executeCurrentBufferTick(controller);
+    }
+
+    /** Executes using the one coordinate snapshot already published by the session owner. */
+    public TickResult executeCurrentBufferTick(DemoInterpreterRuntimeController controller) {
+        if (controller == null)
+            throw new IllegalArgumentException("runtime controller is required");
         DemoTimedGateRuntimePort port = new DemoTimedGateRuntimePort(controller);
         DemoTimedGateRuntimePort.FrameSnapshot frame = port.beginFrame();
+        DemoFrameCoordinateSnapshot coordinates = port.coordinates(frame);
         List<RecordResult> results = new ArrayList<RecordResult>(frame.slotCount());
 
         for (int i = 0; i < frame.slotCount(); i++) {
             try {
                 DemoLegacyBufferLayout.RecordSlot slot = port.record(frame, i);
                 DemoOpcodeTimedGateTransitionPlanner.Plan plan = planner.plan(
-                        slot, frame.frameTick(), playerX, playerY, currentX, currentY);
+                        slot, frame.frameTick(), coordinates.playerX(), coordinates.playerY(),
+                        coordinates.currentX(), coordinates.currentY());
                 DemoTimedGateMutationAdapter.ApplyResult applied =
                         mutationAdapter.apply(slot, plan);
                 if (applied.completionWritten()) port.publishCompletion(frame, i);
