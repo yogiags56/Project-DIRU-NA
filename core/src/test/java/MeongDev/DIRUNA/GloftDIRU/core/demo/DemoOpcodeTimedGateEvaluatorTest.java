@@ -25,7 +25,7 @@ public class DemoOpcodeTimedGateEvaluatorTest {
     private final DemoOpcodeTimedGateEvaluator evaluator =
             new DemoOpcodeTimedGateEvaluator();
 
-    @Test public void opcode1UsesSignedShortLimitAndPlayerCoordinateSentinels() {
+    @Test public void opcode1UsesSignedShortLimitAndCameraOffsetSentinels() {
         byte[] bytes = record(1, 12);
         u16(bytes, 6, 5);
         u16(bytes, 8, 10000);
@@ -44,7 +44,7 @@ public class DemoOpcodeTimedGateEvaluatorTest {
         assertArrayEquals(before, bytes);
     }
 
-    @Test public void opcode13UsesCurrentInterpolationCoordinatesAndStrictGreaterThanGate() {
+    @Test public void opcode13UsesScriptInterpolationCoordinatesAndStrictGreaterThanGate() {
         byte[] bytes = record(13, 12);
         u16(bytes, 6, 3);
         u16(bytes, 8, 10000);
