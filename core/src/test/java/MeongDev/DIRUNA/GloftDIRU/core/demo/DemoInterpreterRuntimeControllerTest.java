@@ -93,4 +93,84 @@ public class DemoInterpreterRuntimeControllerTest {
             assertTrue(expected.getMessage().contains("time"));
         }
     }
+    @Test public void packedGroupCompletionUsesCanonicalRuntimeChildren() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(script(1,0, 0,2, 7,7), 0L);
+
+        assertEquals(2, controller.runtimeLayoutSlotCount(0));
+        assertTrue(controller.runtimeLayoutMatchesRecord(0, 0));
+        assertTrue(controller.runtimeLayoutMatchesRecord(0, 1));
+        assertFalse(controller.isRecordComplete(0, 0));
+        assertFalse(controller.isBufferComplete(0));
+
+        controller.markRecordComplete(0, 0);
+        assertTrue(controller.isRecordComplete(0, 0));
+        assertFalse(controller.isRecordComplete(0, 1));
+        assertFalse(controller.isBufferComplete(0));
+
+        controller.markRecordComplete(0, 1);
+        assertTrue(controller.isRecordComplete(0, 1));
+        assertTrue(controller.isBufferComplete(0));
+        assertTrue(controller.runtimeState().buffers().get(0).isCompleted());
+    }
+
+    @Test public void topLevelLeafUsesSlotZeroAndRejectsOtherSlots() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(script(1,0, 7), 0L);
+
+        assertEquals(1, controller.runtimeLayoutSlotCount(0));
+        assertTrue(controller.runtimeLayoutMatchesRecord(0, 0));
+        assertFalse(controller.isRecordComplete(0, 0));
+        controller.markRecordComplete(0, 0);
+        assertTrue(controller.isRecordComplete(0, 0));
+        assertTrue(controller.isBufferComplete(0));
+
+        try {
+            controller.markRecordComplete(0, 1);
+            fail("leaf must expose only slot zero");
+        } catch (IndexOutOfBoundsException expected) {
+            assertTrue(controller.isRecordComplete(0, 0));
+        }
+    }
+
+    @Test public void emptyPackedGroupIsCompleteAndHasNoRecordSlots() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(script(1,0, 0,0), 0L);
+
+        assertEquals(0, controller.runtimeLayoutSlotCount(0));
+        assertTrue(controller.isBufferComplete(0));
+        try {
+            controller.isRecordComplete(0, 0);
+            fail("empty group has no record slots");
+        } catch (IndexOutOfBoundsException expected) {
+            assertTrue(controller.isBufferComplete(0));
+        }
+    }
+
+    @Test public void resetClearsCanonicalPackedGroupCompletion() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(script(1,0, 0,2, 7,7), 0L);
+        controller.markRecordComplete(0, 0);
+        controller.markRecordComplete(0, 1);
+        assertTrue(controller.isBufferComplete(0));
+
+        controller.reset(10L);
+
+        assertFalse(controller.isRecordComplete(0, 0));
+        assertFalse(controller.isRecordComplete(0, 1));
+        assertFalse(controller.isBufferComplete(0));
+        assertEquals(2, controller.runtimeLayoutSlotCount(0));
+    }
+
+    @Test public void completionAccessRejectsInvalidBufferIndex() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(script(1,0, 7), 0L);
+        try {
+            controller.isBufferComplete(1);
+            fail("invalid buffer index must be rejected");
+        } catch (IndexOutOfBoundsException expected) {
+            assertFalse(controller.isBufferComplete(0));
+        }
+    }
+
 }
