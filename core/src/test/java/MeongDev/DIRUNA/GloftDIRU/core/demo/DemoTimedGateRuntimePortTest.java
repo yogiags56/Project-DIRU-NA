@@ -81,4 +81,71 @@ public class DemoTimedGateRuntimePortTest {
                 controller.runtimeState().buffers().get(0).copyNormalizedBytes());
         assertTrue(controller.isRecordComplete(0, 0));
     }
+    @Test public void canonicalExecutorRequiresPublishedCoordinateSnapshot() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(opcode4Script(), 0L);
+        try {
+            new DemoTimedGateBufferExecutor().executeCurrentBufferTick(controller);
+            fail("coordinates must be published by the session owner");
+        } catch (IllegalStateException expected) {
+            assertEquals(0, controller.runtimeState().tick());
+            assertFalse(controller.isRecordComplete(0, 0));
+        }
+    }
+
+    @Test public void framePortCapturesOneImmutableCoordinateSnapshot() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(opcode4Script(), 0L);
+        DemoFrameCoordinateSnapshot coordinates =
+                new DemoFrameCoordinateSnapshot((short) 11, (short) -12,
+                        (short) 23, (short) -24);
+        controller.updateFrameCoordinates(coordinates.playerX(), coordinates.playerY(),
+                coordinates.currentX(), coordinates.currentY());
+        DemoTimedGateRuntimePort port = new DemoTimedGateRuntimePort(controller);
+        DemoTimedGateRuntimePort.FrameSnapshot frame = port.beginFrame();
+
+        assertEquals(11, port.coordinates(frame).playerX());
+        assertEquals(-12, port.coordinates(frame).playerY());
+        assertEquals(23, port.coordinates(frame).currentX());
+        assertEquals(-24, port.coordinates(frame).currentY());
+
+        controller.updateFrameCoordinates((short) 99, (short) 99,
+                (short) 99, (short) 99);
+        try {
+            port.coordinates(frame);
+            fail("replacing coordinates must invalidate the captured frame");
+        } catch (IllegalStateException expected) {
+            assertEquals(0, controller.runtimeState().tick());
+        }
+    }
+
+    @Test public void canonicalExecutorConsumesPublishedSnapshotAndAdvancesOnce() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(opcode4Script(), 0L);
+        controller.updateFrameCoordinates((short) 1, (short) 2,
+                (short) 3, (short) 4);
+        controller.advanceTick();
+
+        DemoTimedGateBufferExecutor.TickResult result =
+                new DemoTimedGateBufferExecutor().executeCurrentBufferTick(controller);
+
+        assertEquals(1, result.frameTick());
+        assertEquals(2, result.tickAfter());
+        assertTrue(controller.isRecordComplete(0, 0));
+    }
+
+    @Test public void resetInvalidatesPreviouslyPublishedCoordinates() {
+        DemoInterpreterRuntimeController controller =
+                new DemoInterpreterRuntimeController(opcode4Script(), 0L);
+        controller.updateFrameCoordinates((short) 1, (short) 2,
+                (short) 3, (short) 4);
+        controller.reset(10L);
+        try {
+            new DemoTimedGateBufferExecutor().executeCurrentBufferTick(controller);
+            fail("reset must clear the old coordinate sample");
+        } catch (IllegalStateException expected) {
+            assertEquals(0, controller.runtimeState().tick());
+        }
+    }
+
 }
