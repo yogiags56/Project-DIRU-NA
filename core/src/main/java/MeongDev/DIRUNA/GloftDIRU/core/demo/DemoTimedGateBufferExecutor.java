@@ -98,11 +98,11 @@ public final class DemoTimedGateBufferExecutor {
      * and completion state.
      */
     public TickResult executeCurrentBufferTick(DemoInterpreterRuntimeController controller,
-                                               short playerX, short playerY,
-                                               short currentX, short currentY) {
+                                               short cameraOffsetX, short cameraOffsetY,
+                                               short scriptInterpolationX, short scriptInterpolationY) {
         if (controller == null)
             throw new IllegalArgumentException("runtime controller is required");
-        controller.updateFrameCoordinates(playerX, playerY, currentX, currentY);
+        controller.updateFrameCoordinates(cameraOffsetX, cameraOffsetY, scriptInterpolationX, scriptInterpolationY);
         return executeCurrentBufferTick(controller);
     }
 
@@ -119,8 +119,8 @@ public final class DemoTimedGateBufferExecutor {
             try {
                 DemoLegacyBufferLayout.RecordSlot slot = port.record(frame, i);
                 DemoOpcodeTimedGateTransitionPlanner.Plan plan = planner.plan(
-                        slot, frame.frameTick(), coordinates.playerX(), coordinates.playerY(),
-                        coordinates.currentX(), coordinates.currentY());
+                        slot, frame.frameTick(), coordinates.cameraOffsetX(), coordinates.cameraOffsetY(),
+                        coordinates.scriptInterpolationX(), coordinates.scriptInterpolationY());
                 DemoTimedGateMutationAdapter.ApplyResult applied =
                         mutationAdapter.apply(slot, plan);
                 if (applied.completionWritten()) port.publishCompletion(frame, i);
@@ -144,13 +144,13 @@ public final class DemoTimedGateBufferExecutor {
     /**
      * Executes the audited timed-gate subset in selected-buffer order.
      *
-     * The caller supplies one snapshot of player and interpolation coordinates
+     * The caller supplies one snapshot of camera and script-interpolation coordinates
      * for this frame. This method does not update interpolation state or run
      * non-timed opcode handlers.
      */
     public TickResult executeCurrentBufferTick(DemoBufferSelectionState selection,
-                                               short playerX, short playerY,
-                                               short currentX, short currentY) {
+                                               short cameraOffsetX, short cameraOffsetY,
+                                               short scriptInterpolationX, short scriptInterpolationY) {
         if (selection == null)
             throw new IllegalArgumentException("buffer selection is required");
         if (!selection.hasSelection())
@@ -168,7 +168,7 @@ public final class DemoTimedGateBufferExecutor {
             DemoLegacyBufferLayout.RecordSlot slot = buffer.slot(i);
             try {
                 DemoOpcodeTimedGateTransitionPlanner.Plan plan = planner.plan(
-                        slot, frameTick, playerX, playerY, currentX, currentY);
+                        slot, frameTick, cameraOffsetX, cameraOffsetY, scriptInterpolationX, scriptInterpolationY);
                 DemoTimedGateMutationAdapter.ApplyResult applied =
                         mutationAdapter.apply(slot, plan);
                 results.add(new RecordResult(i, plan, applied));
