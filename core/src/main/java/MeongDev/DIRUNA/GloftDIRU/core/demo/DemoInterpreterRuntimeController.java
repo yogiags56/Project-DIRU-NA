@@ -76,10 +76,10 @@ public final class DemoInterpreterRuntimeController {
     public DemoInterpreterRuntimeState runtimeState() { return runtimeState; }
 
     /** Publishes one immutable coordinate sample for the next timed-gate frame. */
-    public void updateFrameCoordinates(short playerX, short playerY,
-                                       short currentX, short currentY) {
+    public void updateFrameCoordinates(short cameraOffsetX, short cameraOffsetY,
+                                       short scriptInterpolationX, short scriptInterpolationY) {
         frameCoordinateSnapshot = new DemoFrameCoordinateSnapshot(
-                playerX, playerY, currentX, currentY);
+                cameraOffsetX, cameraOffsetY, scriptInterpolationX, scriptInterpolationY);
     }
 
     DemoFrameCoordinateSnapshot frameCoordinateSnapshot() {
