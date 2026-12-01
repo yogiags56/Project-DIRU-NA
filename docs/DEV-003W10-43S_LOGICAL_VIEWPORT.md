@@ -39,3 +39,8 @@ This stage provides a Canvas transform adapter; it does not yet attach a surface
 ## Validation gate
 
 Require Core JVM tests, Android unit tests, and debug APK assembly to pass on the final commit before marking this stage validated.
+
+
+## CI finding and corrective change
+
+The first Android test run exposed one failing assertion in the landscape letterbox pixel test (the right-hand content edge was not where the test expected). The chained Canvas translate/scale calls were replaced by one explicit affine matrix with scale and surface-space centering offsets. The regression test now also checks that logical corners (0,0) and (240,320) map to device coordinates (220,0) and (580,480) for an 800x480 surface. CI must pass on this correction before this stage is accepted.
