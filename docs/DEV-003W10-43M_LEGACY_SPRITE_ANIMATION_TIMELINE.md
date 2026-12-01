@@ -30,9 +30,17 @@ Added `DemoSpriteAnimationTimelineTest` for duration boundaries, frame transitio
 
 CI is required before this stage can be marked validated. The previous animation-frame resolver fix was validated by workflow runs #1141 and #1142 on commit `24be3a07586cd3fcfb3200b59b2b261db6c761d4`.
 
+## State restoration
+
+Added `restoreState(metadata, animationIndex, frameIndex, frameTime)` so legacy caller state can be reconstituted exactly, including negative `crtTime` pause values. The signed frame time is intentionally not clamped. Invalid animation and frame indices are rejected.
+
+## Regression coverage
+
+Additional tests cover negative-time pause behavior, zero-duration no-advance behavior, zero-duration last-frame completion, exact signed-time restoration, and invalid restored indices.
+
 ## Known boundaries
 
-The timeline uses immutable states and currently exposes only initial-state and same-animation selection in its public API. It does not yet provide an external paused-state injection method. This is deliberate until the legacy caller's mutation contract is mapped. Frame-offset application and parent animator transforms remain separate concerns.
+Frame-offset application and parent animator transforms remain separate concerns. CI must pass before this stage is marked validated.
 
 ## Next
 
