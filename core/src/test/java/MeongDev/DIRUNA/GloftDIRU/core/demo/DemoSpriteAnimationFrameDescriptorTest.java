@@ -30,17 +30,17 @@ public final class DemoSpriteAnimationFrameDescriptorTest {
     }
     @Test public void resolvesAnimationOffsetsWithFlipDirectionExactlyAsSource(){
         DemoSpriteAnimationFrameDescriptor d=DemoSpriteAnimationFrameDescriptor.resolve(
-                metadata(),0,0,100,200,FLAG_OFFSET_AF|FLAG_FLIP_X|FLAG_FLIP_Y,99,99);
+                metadata(),0,0,100,200,DemoSpriteAnimationFrameDescriptor.FLAG_OFFSET_AF|DemoSpriteAnimationFrameDescriptor.FLAG_FLIP_X|DemoSpriteAnimationFrameDescriptor.FLAG_FLIP_Y,99,99);
         assertEquals(103,d.drawBaseX()); // baseX - signed record offsetX
         assertEquals(195,d.drawBaseY()); // baseY - signed record offsetY
-        assertEquals(FLAG_OFFSET_AF|FLAG_FLIP_X,d.drawFlags()); // 0x23 XOR record flags 0x2
+        assertEquals(DemoSpriteAnimationFrameDescriptor.FLAG_OFFSET_AF|DemoSpriteAnimationFrameDescriptor.FLAG_FLIP_X,d.drawFlags()); // 0x23 XOR record flags 0x2
     }
     @Test public void resolvesUnflippedAnimationOffsetsByNegatingSourceOffsets(){
         DemoSpriteAnimationFrameDescriptor d=DemoSpriteAnimationFrameDescriptor.resolve(
-                metadata(),0,0,100,200,FLAG_OFFSET_AF,0,0);
+                metadata(),0,0,100,200,DemoSpriteAnimationFrameDescriptor.FLAG_OFFSET_AF,0,0);
         assertEquals(97,d.drawBaseX()); // baseX - (+3)
         assertEquals(205,d.drawBaseY()); // baseY - (-5)
-        assertEquals(FLAG_OFFSET_AF|2,d.drawFlags());
+        assertEquals(DemoSpriteAnimationFrameDescriptor.FLAG_OFFSET_AF|2,d.drawFlags());
     }
     @Test public void createsReferencedFrameDescriptor(){
         DemoSpriteMetadataReader m=metadata();
