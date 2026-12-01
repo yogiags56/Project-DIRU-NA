@@ -73,9 +73,11 @@ public final class AndroidSpriteCanvasRenderer {
     private Bitmap bitmapFor(DemoSpriteModuleImage image) {
         Bitmap cached = bitmapCache.get(image);
         if (cached != null && !cached.isRecycled()) return cached;
-        Bitmap bitmap = Bitmap.createBitmap(image.copyArgb(), image.width(),
-                image.height(), Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(image.width(), image.height(),
+                Bitmap.Config.ARGB_8888);
         bitmap.setHasAlpha(true);
+        bitmap.setPixels(image.copyArgb(), 0, image.width(),
+                0, 0, image.width(), image.height());
         bitmapCache.put(image, bitmap);
         return bitmap;
     }
