@@ -7,35 +7,12 @@ import static org.junit.Assert.*;
 public final class DemoSpriteModuleDataReaderTest {
     private static void u8(ByteArrayOutputStream o,int v){o.write(v&255);}
     private static void u16(ByteArrayOutputStream o,int v){u8(o,v);u8(o,v>>>8);}
-    private static byte[] metadataBytes(){
+    private static byte[] make(int encoding,int[][] modules){
         ByteArrayOutputStream o=new ByteArrayOutputStream();
         for(int i=0;i<6;i++)u8(o,0);
-        u16(o,1);u8(o,2);u8(o,2); // one module
-        u16(o,0); // frame modules
-        u16(o,0); // frames
-        u16(o,0); // animation frames
-        u16(o,0); // animations
-        return o.toByteArray();
-    }
-    private static byte[] payload(int encoding,int[] modules){
-        ByteArrayOutputStream o=new ByteArrayOutputStream();
-        byte[] prefix=metadataBytes();o.write(prefix,0,prefix.length);
-        u16(o,DemoSpritePaletteReader.PIXEL_FORMAT_8888);u8(o,1);u8(o,1);u8(o,0);u8(o,0);u8(o,0);u8(o,0);
-        u16(o,encoding);
-        for(int[] ignored: new int[modules.length][])u16(o,ignored==null?0:0);
-        for(int[] ignored: new int[modules.length][]){} 
-        // lengths and payloads are appended in module order
-        return appendModuleData(o,modules);
-    }
-    private static byte[] appendModuleData(ByteArrayOutputStream base,int[][] modules){
-        ByteArrayOutputStream out=new ByteArrayOutputStream();
-        byte[] prefix=base.toByteArray();out.write(prefix,0,prefix.length);
-        // Remove the placeholder length table from helper construction: use this helper only with
-        // a prefix ending immediately after the encoding tag.
-        return out.toByteArray();
-    }
-    private static byte[] make(int encoding,int[][] modules){
-        ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] p=metadataBytes();o.write(p,0,p.length);
+        u16(o,modules.length);
+        for(int i=0;i<modules.length;i++){u8(o,2);u8(o,2);}
+        u16(o,0);u16(o,0);u16(o,0);u16(o,0);
         u16(o,0x8888);u8(o,1);u8(o,1);u8(o,0);u8(o,0);u8(o,0);u8(o,0);
         u16(o,encoding);
         for(int[] m:modules)u16(o,m.length);
@@ -56,9 +33,9 @@ public final class DemoSpriteModuleDataReaderTest {
         }
     }
     @Test public void rejectsTruncatedLengthTableAndPayload(){
-        final byte[] noLength=make(0x5602,new int[][]{{1}});
-        final byte[] truncatedTable=java.util.Arrays.copyOf(noLength,noLength.length-3);
-        try{DemoSpriteMetadataReader m=DemoSpriteMetadataReader.parse(truncatedTable);DemoSpritePaletteReader p=DemoSpritePaletteReader.parse(truncatedTable,m);DemoSpriteModuleDataReader.parse(truncatedTable,m,p);fail("truncated module record");}catch(DemoParseException expected){}
+        final byte[] full=make(0x5602,new int[][]{{1}});
+        final byte[] cut=java.util.Arrays.copyOf(full,full.length-3);
+        try{DemoSpriteMetadataReader m=DemoSpriteMetadataReader.parse(cut);DemoSpritePaletteReader p=DemoSpritePaletteReader.parse(cut,m);DemoSpriteModuleDataReader.parse(cut,m,p);fail("truncated module record");}catch(DemoParseException expected){}
     }
     @Test public void rejectsUnknownEncodingAndExcessiveDeclaredLength(){
         final byte[] unknown=make(0x1234,new int[][]{{1}});
