@@ -54,6 +54,14 @@ public final class AndroidLogicalViewportTest {
             Paint paint = new Paint();
             paint.setColor(Color.GREEN);
             canvas.drawRect(0, 0, 240, 320, paint);
+
+            // Verify the transform itself maps logical corners into the
+            // expected centered device-space rectangle.
+            float[] corners = {0f, 0f, 240f, 320f};
+            android.graphics.Matrix matrix = new android.graphics.Matrix();
+            canvas.getMatrix(matrix);
+            matrix.mapPoints(corners);
+            assertArrayEquals(new float[]{220f, 0f, 580f, 480f}, corners, 0.0001f);
         }
 
         assertEquals(Color.TRANSPARENT, target.getPixel(100, 200));
