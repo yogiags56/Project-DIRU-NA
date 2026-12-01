@@ -45,6 +45,20 @@ public final class DemoSpriteAnimationTimeline {
     }
 
     /**
+     * Reconstitute a legacy animator state, including negative crtTime values
+     * used by callers to pause animation. Values are intentionally not clamped:
+     * the original animator stores crtTime as a signed int.
+     */
+    public static State restoreState(DemoSpriteMetadataReader metadata,int animationIndex,
+            int frameIndex,int frameTime) {
+        requireAnimation(metadata,animationIndex);
+        int count=metadata.animationFrameCountForAnimation(animationIndex);
+        if(frameIndex<0||frameIndex>=count)
+            throw new IndexOutOfBoundsException("animation frame index "+frameIndex);
+        return new State(animationIndex,frameIndex,frameTime);
+    }
+
+    /**
      * Mirrors setAnimation(): selecting the current animation is a no-op;
      * changing it resets local frame, elapsed frame time and accumulated offsets.
      */
