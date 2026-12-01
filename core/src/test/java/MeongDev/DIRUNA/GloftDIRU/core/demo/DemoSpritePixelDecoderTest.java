@@ -14,7 +14,7 @@ public final class DemoSpritePixelDecoderTest {
         u16(o,1);u8(o,8);u8(o,1); // one 8x1 module
         u16(o,0);u16(o,0);u16(o,0);u16(o,0);
         u16(o,0x8888);u8(o,1);u8(o,255);
-        for(int i=0;i<256;i++)u32(o,0xff000000L|i);
+        for(int i=0;i<255;i++)u32(o,0xff000000L|i);
         u16(o,encoding);u16(o,encoded.length);
         for(int v:encoded)u8(o,v);
         return o.toByteArray();
