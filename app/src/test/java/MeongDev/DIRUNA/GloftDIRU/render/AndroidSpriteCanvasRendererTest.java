@@ -48,9 +48,16 @@ public final class AndroidSpriteCanvasRendererTest {
         assertEquals("horizontal flip left pixel", Color.GREEN, target.getPixel(2, 3));
         assertEquals("horizontal flip right pixel", Color.RED, target.getPixel(3, 3));
         renderer.draw(new Canvas(target), modulePlan(image, 2));
-        assertEquals(Color.BLUE, target.getPixel(2, 3));
-        assertEquals(Color.RED, target.getPixel(2, 4));
+        assertEquals("vertical flip top pixel", Color.BLUE, target.getPixel(2, 3));
+        assertEquals("vertical flip bottom pixel", Color.RED, target.getPixel(2, 4));
+        renderer.draw(new Canvas(target), modulePlan(image, 3));
+        assertEquals("combined flip top-left", Color.WHITE, target.getPixel(2, 3));
+        assertEquals("combined flip top-right", Color.BLUE, target.getPixel(3, 3));
+        assertEquals("combined flip bottom-left", Color.GREEN, target.getPixel(2, 4));
+        assertEquals("combined flip bottom-right", Color.RED, target.getPixel(3, 4));
+        assertEquals(3, renderer.cachedBitmapCount());
         renderer.clear();
+        assertEquals(0, renderer.cachedBitmapCount());
         target.recycle();
     }
 }
