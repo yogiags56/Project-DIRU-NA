@@ -28,10 +28,10 @@ public final class AndroidSpriteCanvasRendererTest {
         AndroidSpriteCanvasRenderer renderer = new AndroidSpriteCanvasRenderer();
         Bitmap target = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
         renderer.draw(new Canvas(target), modulePlan(image, 0));
-        assertEquals(Color.RED, target.getPixel(2, 3));
-        assertEquals(Color.GREEN, target.getPixel(3, 3));
-        assertEquals(Color.BLUE, target.getPixel(2, 4));
-        assertEquals(Color.WHITE, target.getPixel(3, 4));
+        assertEquals("top-left pixel", Color.RED, target.getPixel(2, 3));
+        assertEquals("top-right pixel", Color.GREEN, target.getPixel(3, 3));
+        assertEquals("bottom-left pixel", Color.BLUE, target.getPixel(2, 4));
+        assertEquals("bottom-right pixel", Color.WHITE, target.getPixel(3, 4));
         assertEquals(1, renderer.cachedBitmapCount());
         renderer.clear();
         assertEquals(0, renderer.cachedBitmapCount());
@@ -45,8 +45,8 @@ public final class AndroidSpriteCanvasRendererTest {
         AndroidSpriteCanvasRenderer renderer = new AndroidSpriteCanvasRenderer();
         Bitmap target = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
         renderer.draw(new Canvas(target), modulePlan(image, 1));
-        assertEquals(Color.GREEN, target.getPixel(2, 3));
-        assertEquals(Color.RED, target.getPixel(3, 3));
+        assertEquals("horizontal flip left pixel", Color.GREEN, target.getPixel(2, 3));
+        assertEquals("horizontal flip right pixel", Color.RED, target.getPixel(3, 3));
         renderer.draw(new Canvas(target), modulePlan(image, 2));
         assertEquals(Color.BLUE, target.getPixel(2, 3));
         assertEquals(Color.RED, target.getPixel(2, 4));
