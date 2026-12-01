@@ -51,14 +51,20 @@ public final class AndroidSpriteCanvasRenderer {
             int x, int y, int flags) {
         if (image == null || image.width() <= 0 || image.height() <= 0) return;
         Bitmap bitmap = bitmapFor(image);
+        boolean flipX = (flags & DemoSpriteFrameCompositor.FLAG_FLIP_X) != 0;
+        boolean flipY = (flags & DemoSpriteFrameCompositor.FLAG_FLIP_Y) != 0;
+        if (!flipX && !flipY) {
+            canvas.drawBitmap(bitmap, (float) x, (float) y, paint);
+            return;
+        }
+
+        // Scale around the module center. This keeps the top-left destination
+        // stable for horizontal, vertical and combined flips on Android Canvas.
         int save = canvas.save();
         try {
-            boolean flipX = (flags & DemoSpriteFrameCompositor.FLAG_FLIP_X) != 0;
-            boolean flipY = (flags & DemoSpriteFrameCompositor.FLAG_FLIP_Y) != 0;
-            canvas.translate(x + (flipX ? image.width() : 0),
-                    y + (flipY ? image.height() : 0));
-            canvas.scale(flipX ? -1f : 1f, flipY ? -1f : 1f);
-            canvas.drawBitmap(bitmap, 0f, 0f, paint);
+            canvas.scale(flipX ? -1f : 1f, flipY ? -1f : 1f,
+                    x + image.width() / 2f, y + image.height() / 2f);
+            canvas.drawBitmap(bitmap, (float) x, (float) y, paint);
         } finally {
             canvas.restoreToCount(save);
         }
