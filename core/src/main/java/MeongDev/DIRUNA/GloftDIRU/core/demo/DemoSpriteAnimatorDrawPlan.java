@@ -27,6 +27,16 @@ public final class DemoSpriteAnimatorDrawPlan {
     public DemoSpriteAnimationFrameDescriptor animationFrame(){return animationFrame;}
     public DemoSpriteFrameCompositor.Composition composition(){return composition;}
 
+    /** Creates a direct module draw plan for renderer tests and standalone module sprites. */
+    public static DemoSpriteAnimatorDrawPlan module(DemoSpriteModuleImage image,
+            int x,int y,int flags) {
+        if(image==null)
+            throw new DemoParseException(DemoParseException.Code.INVALID_ARGUMENT,0,
+                    "module image is required");
+        return new DemoSpriteAnimatorDrawPlan(DemoSpriteAnimatorDrawCommand.Kind.MODULE,
+                x,y,flags,image,null,null);
+    }
+
     public static DemoSpriteAnimatorDrawPlan resolve(DemoSpriteAnimatorDrawCommand command,
             DemoSpriteMetadataReader metadata,DemoSpriteModuleImage[] moduleImages) {
         if(command==null||metadata==null||moduleImages==null)
