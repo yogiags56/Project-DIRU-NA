@@ -1,7 +1,6 @@
 package MeongDev.DIRUNA.GloftDIRU.render;
 
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimatorDrawPlan;
-import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimatorDrawCommand;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteModuleImage;
 
 import android.graphics.Bitmap;
@@ -19,9 +18,7 @@ import static org.junit.Assert.*;
 @Config(sdk = 35)
 public final class AndroidSpriteCanvasRendererTest {
     private DemoSpriteAnimatorDrawPlan modulePlan(DemoSpriteModuleImage image, int flags) {
-        // Build a minimal metadata-independent MODULE plan through the production resolver.
-        // The helper below uses a package-private test fixture from core.
-        return AndroidSpriteCanvasRendererTestFixtures.modulePlan(image, flags);
+        return DemoSpriteAnimatorDrawPlan.module(image, 2, 3, flags);
     }
 
     @Test public void drawsModulePixelsAtRequestedLocation() {
