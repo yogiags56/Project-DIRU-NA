@@ -60,4 +60,30 @@ public final class AndroidSpriteCanvasRendererTest {
         assertEquals(0, renderer.cachedBitmapCount());
         target.recycle();
     }
+
+    @Test public void cachesEachOrientationPerImageIdentityAndClearIsIdempotent() {
+        DemoSpriteModuleImage first = DemoSpriteModuleImage.of(1, 1, new int[]{Color.RED});
+        DemoSpriteModuleImage second = DemoSpriteModuleImage.of(1, 1, new int[]{Color.RED});
+        AndroidSpriteCanvasRenderer renderer = new AndroidSpriteCanvasRenderer();
+        Bitmap target = Bitmap.createBitmap(16, 8, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(target);
+
+        renderer.draw(canvas, DemoSpriteAnimatorDrawPlan.module(first, 0, 0, 0));
+        renderer.draw(canvas, DemoSpriteAnimatorDrawPlan.module(first, 2, 0, 0));
+        assertEquals("same image/orientation reuses bitmap", 1, renderer.cachedBitmapCount());
+
+        renderer.draw(canvas, DemoSpriteAnimatorDrawPlan.module(first, 4, 0, 1));
+        renderer.draw(canvas, DemoSpriteAnimatorDrawPlan.module(first, 6, 0, 2));
+        renderer.draw(canvas, DemoSpriteAnimatorDrawPlan.module(first, 8, 0, 3));
+        assertEquals("all four orientations cached once", 4, renderer.cachedBitmapCount());
+
+        renderer.draw(canvas, DemoSpriteAnimatorDrawPlan.module(second, 10, 0, 0));
+        assertEquals("distinct image identity has independent cache", 5, renderer.cachedBitmapCount());
+
+        renderer.clear();
+        assertEquals(0, renderer.cachedBitmapCount());
+        renderer.clear();
+        assertEquals("clear remains safe when repeated", 0, renderer.cachedBitmapCount());
+        target.recycle();
+    }
 }
