@@ -1,0 +1,88 @@
+package MeongDev.DIRUNA.GloftDIRU.render;
+
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimatorDrawPlan;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimatorDrawCommand;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteFrameCompositor;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteModuleImage;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+
+/**
+ * Android Canvas backend for renderer-neutral DIRU-NA sprite draw plans.
+ *
+ * Create and use on the render thread. Bitmap instances are cached by immutable
+ * module-image identity; call clear() when the owning sprite resource is released.
+ */
+public final class AndroidSpriteCanvasRenderer {
+    private final Map<DemoSpriteModuleImage, Bitmap> bitmapCache = new IdentityHashMap<>();
+    private final Paint paint = new Paint();
+
+    public AndroidSpriteCanvasRenderer() {
+        paint.setFilterBitmap(false);
+        paint.setDither(false);
+        paint.setAntiAlias(false);
+    }
+
+    public void draw(Canvas canvas, DemoSpriteAnimatorDrawPlan plan) {
+        if (canvas == null || plan == null)
+            throw new IllegalArgumentException("canvas and draw plan are required");
+        if (plan.kind() == DemoSpriteAnimatorDrawCommand.Kind.NONE) return;
+
+        if (plan.kind() == DemoSpriteAnimatorDrawCommand.Kind.MODULE) {
+            drawModule(canvas, plan.module(), plan.x(), plan.y(), plan.flags());
+            return;
+        }
+
+        DemoSpriteFrameCompositor.Composition composition = plan.composition();
+        if (composition == null)
+            throw new IllegalArgumentException("draw plan has no frame composition");
+        for (int i = 0; i < composition.layerCount(); i++) {
+            DemoSpriteFrameCompositor.Layer layer = composition.layer(i);
+            drawModule(canvas, layer.image(), layer.x(), layer.y(), layer.flags());
+        }
+    }
+
+    private void drawModule(Canvas canvas, DemoSpriteModuleImage image,
+            int x, int y, int flags) {
+        if (image == null || image.width() <= 0 || image.height() <= 0) return;
+        Bitmap bitmap = bitmapFor(image);
+        int save = canvas.save();
+        try {
+            boolean flipX = (flags & DemoSpriteFrameCompositor.FLAG_FLIP_X) != 0;
+            boolean flipY = (flags & DemoSpriteFrameCompositor.FLAG_FLIP_Y) != 0;
+            canvas.translate(x + (flipX ? image.width() : 0),
+                    y + (flipY ? image.height() : 0));
+            canvas.scale(flipX ? -1f : 1f, flipY ? -1f : 1f);
+            canvas.drawBitmap(bitmap, 0f, 0f, paint);
+        } finally {
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private Bitmap bitmapFor(DemoSpriteModuleImage image) {
+        Bitmap cached = bitmapCache.get(image);
+        if (cached != null && !cached.isRecycled()) return cached;
+        Bitmap bitmap = Bitmap.createBitmap(image.copyArgb(), image.width(),
+                image.height(), Bitmap.Config.ARGB_8888);
+        bitmap.setHasAlpha(true);
+        bitmapCache.put(image, bitmap);
+        return bitmap;
+    }
+
+    /** Release cached Android bitmaps when the sprite resource is unloaded. */
+    public void clear() {
+        for (Bitmap bitmap : bitmapCache.values()) {
+            if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+        }
+        bitmapCache.clear();
+    }
+
+    public int cachedBitmapCount() {
+        return bitmapCache.size();
+    }
+}
