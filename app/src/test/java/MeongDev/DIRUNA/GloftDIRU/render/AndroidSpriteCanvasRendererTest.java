@@ -86,4 +86,22 @@ public final class AndroidSpriteCanvasRendererTest {
         assertEquals("clear remains safe when repeated", 0, renderer.cachedBitmapCount());
         target.recycle();
     }
+
+    @Test public void preservesTransparentSemiTransparentAndOpaqueArgbPixels() {
+        DemoSpriteModuleImage image = DemoSpriteModuleImage.of(3, 1, new int[]{
+                0x00406080, 0x80406080, 0xff123456
+        });
+        AndroidSpriteCanvasRenderer renderer = new AndroidSpriteCanvasRenderer();
+        Bitmap target = Bitmap.createBitmap(3, 1, Bitmap.Config.ARGB_8888);
+
+        renderer.draw(new Canvas(target), modulePlan(image, 0));
+
+        assertEquals("transparent pixel stays transparent", 0, Color.alpha(target.getPixel(0, 0)));
+        assertEquals("semi-transparent alpha is retained", 128, Color.alpha(target.getPixel(1, 0)));
+        assertEquals("semi-transparent RGB is retained", 0x80406080, target.getPixel(1, 0));
+        assertEquals("opaque pixel is unchanged", 0xff123456, target.getPixel(2, 0));
+
+        renderer.clear();
+        target.recycle();
+    }
 }
