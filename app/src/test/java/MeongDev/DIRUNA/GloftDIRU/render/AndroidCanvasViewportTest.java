@@ -32,6 +32,9 @@ public final class AndroidCanvasViewportTest {
             canvas.drawRect(-20, -20, 260, 340, paint);
         }
 
+        System.out.printf("viewport pixels: %08x %08x %08x %08x%n",
+                target.getPixel(10, 100), target.getPixel(20, 500),
+                target.getPixel(1060, 1900), target.getPixel(10, 2300));
         assertEquals(Color.TRANSPARENT, target.getPixel(10, 100));
         assertEquals(Color.RED, target.getPixel(20, 500));
         assertEquals(Color.RED, target.getPixel(1060, 1900));
@@ -52,6 +55,8 @@ public final class AndroidCanvasViewportTest {
             canvas.drawRect(10, 20, 11, 21, paint);
         }
 
+        System.out.printf("camera pixels: %08x %08x%n",
+                target.getPixel(1, 1), target.getPixel(6, 6));
         assertEquals(Color.GREEN, target.getPixel(1, 1));
         assertEquals(Color.TRANSPARENT, target.getPixel(6, 6));
         target.recycle();
