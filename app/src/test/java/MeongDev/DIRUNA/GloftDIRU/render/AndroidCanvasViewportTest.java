@@ -6,6 +6,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Matrix;
+import android.graphics.Rect;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -30,6 +32,14 @@ public final class AndroidCanvasViewportTest {
             assertEquals(4.5f, frame.scale(), 0.001f);
             assertEquals(480f, frame.offsetY(), 0.001f);
             canvas.drawRect(-20, -20, 260, 340, paint);
+            Matrix matrix = new Matrix();
+            canvas.getMatrix(matrix);
+            float[] values = new float[9];
+            matrix.getValues(values);
+            Rect clip = new Rect();
+            boolean hasClip = canvas.getClipBounds(clip);
+            System.err.printf("portrait matrix: %s clip=%s %s%n",
+                    java.util.Arrays.toString(values), hasClip, clip);
         }
 
         System.err.printf("viewport pixels: %08x %08x %08x %08x%n",
@@ -53,6 +63,14 @@ public final class AndroidCanvasViewportTest {
 
         try (AndroidLogicalViewport.Frame frame = viewport.beginFrame(canvas, 10f, 20f)) {
             canvas.drawRect(10, 20, 11, 21, paint);
+            Matrix matrix = new Matrix();
+            canvas.getMatrix(matrix);
+            float[] values = new float[9];
+            matrix.getValues(values);
+            Rect clip = new Rect();
+            boolean hasClip = canvas.getClipBounds(clip);
+            System.err.printf("camera matrix: %s clip=%s %s%n",
+                    java.util.Arrays.toString(values), hasClip, clip);
         }
 
         System.err.printf("camera pixels: %08x %08x%n",
