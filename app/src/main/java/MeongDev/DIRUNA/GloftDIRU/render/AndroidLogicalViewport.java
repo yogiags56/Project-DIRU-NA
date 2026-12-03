@@ -42,7 +42,7 @@ public final class AndroidLogicalViewport {
         float offsetY = (surfaceHeight - contentHeight) / 2f;
 
         int saveCount = canvas.save();
-        canvas.clipRect(0, 0, surfaceWidth, surfaceHeight);
+        canvas.clipRect(offsetX, offsetY, offsetX + contentWidth, offsetY + contentHeight);
 
         // Install the complete logical-to-surface transform in one operation.
         // An explicit matrix avoids order-dependent translate()/scale() behavior
@@ -53,7 +53,7 @@ public final class AndroidLogicalViewport {
                 0f, scale, offsetY,
                 0f, 0f, 1f
         });
-        canvas.concat(logicalToSurface);
+        canvas.setMatrix(logicalToSurface);
 
         return new Frame(canvas, saveCount, scale, offsetX, offsetY,
                 contentWidth, contentHeight);
