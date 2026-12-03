@@ -37,6 +37,13 @@ public final class DemoSpriteResourceTest {
         assertSame(resource.metadata(),resource.metadata());
     }
 
+    @Test public void decodedResourceCanEnterAnimatorDrawPlanBoundary() {
+        DemoSpriteResource resource=DemoSpriteResource.decode(payload(),0);
+        DemoSpriteAnimatorDrawPlan plan=DemoSpriteAnimatorFrameResolver.resolvePlan(
+                false,null,-1,-1,null,null,null,0,resource);
+        assertEquals(DemoSpriteAnimatorDrawCommand.Kind.NONE,plan.kind());
+    }
+
     @Test public void returnsDetachedModuleImageArray() {
         DemoSpriteResource resource=DemoSpriteResource.decode(payload(),0);
         DemoSpriteModuleImage[] images=resource.copyModuleImages();
