@@ -36,3 +36,16 @@ Do not claim playable gameplay at this stage.
 The original Canvas matrix implementation failed Robolectric's horizontal-flip pixel assertion. It has been replaced with deterministic CPU-side pixel remapping for the four orientations (normal, horizontal, vertical, combined). The renderer caches each orientation independently per immutable module image and draws each resulting bitmap at the compositor-provided destination coordinate. Tests assert all four exact 2x2 pixel arrangements and cache cleanup.
 
 This removes matrix rounding/edge behavior from the pixel-art flip path. CI is required to confirm the fix; do not mark the renderer validated until the new Android unit tests and debug APK build pass.
+
+
+## DEV-003W10.44 — logical viewport and camera adapter
+
+Added a renderer-side viewport layer while keeping physical display policy out of the core module:
+- `ViewportLayout.fit(...)` computes a centered aspect-fit rectangle from the 240×320 logical viewport and physical surface dimensions;
+- unused surface space remains letterbox/pillarbox space; no crop or stretch is applied;
+- `AndroidCanvasViewport.begin(...)` clips to the content rectangle, then applies scale and logical camera translation;
+- `AndroidCanvasViewport.restore(...)` restores the Canvas save state after a frame.
+
+Added core tests for exact-aspect, tall, square, coordinate mapping, and invalid dimensions. Added Robolectric tests for clipping, camera translation, and non-finite camera rejection.
+
+Validation remains pending until Gradle unit tests and an Android debug build execute successfully. This adapter is not yet wired into the launcher or a gameplay loop; no playable build is claimed.
