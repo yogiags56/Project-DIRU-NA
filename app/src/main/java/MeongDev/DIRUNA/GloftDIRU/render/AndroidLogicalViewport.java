@@ -51,13 +51,7 @@ public final class AndroidLogicalViewport {
 
         int saveCount = canvas.save();
 
-        // Clip in surface coordinates before applying the game transform.
-        // This keeps letterbox/pillarbox regions excluded independently of camera.
-        canvas.clipRect(offsetX, offsetY,
-                offsetX + contentWidth, offsetY + contentHeight);
-
         // Map logical game coordinates directly to the centered device viewport.
-        // A single matrix avoids order-dependent Canvas translate/scale behavior.
         Matrix logicalToSurface = new Matrix();
         logicalToSurface.setValues(new float[]{
                 scale, 0f, offsetX - scale * cameraX,
@@ -65,6 +59,12 @@ public final class AndroidLogicalViewport {
                 0f, 0f, 1f
         });
         canvas.concat(logicalToSurface);
+
+        // Clip in logical coordinates after installing the transform. The
+        // camera-adjusted rectangle maps exactly onto the visible game area.
+        canvas.clipRect(cameraX, cameraY,
+                cameraX + logicalViewport.width(),
+                cameraY + logicalViewport.height());
 
         return new Frame(canvas, saveCount, scale, offsetX, offsetY,
                 contentWidth, contentHeight);
