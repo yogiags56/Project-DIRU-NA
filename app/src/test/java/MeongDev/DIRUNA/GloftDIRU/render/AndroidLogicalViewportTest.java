@@ -11,11 +11,13 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public final class AndroidLogicalViewportTest {
     @Test public void scalesPortraitViewportWithoutDistortion() {
         Bitmap target = Bitmap.createBitmap(480, 640, Bitmap.Config.ARGB_8888);
