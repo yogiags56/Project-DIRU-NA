@@ -25,7 +25,7 @@ public final class DemoSpriteAnimatorFrameResolverTest {
         DemoSpriteAnimationTimeline.State state=
                 DemoSpriteAnimationTimeline.initialState(m,0);
         DemoSpriteAnimatorDrawCommand command=DemoSpriteAnimatorFrameResolver.resolve(
-                true,state,DemoSpriteAnimatorTransform.initial(10,20),
+                true,state,-1,-1,DemoSpriteAnimatorTransform.initial(10,20),
                 new int[]{100,-5},new int[]{200,7},3);
         assertEquals(DemoSpriteAnimatorDrawCommand.Kind.ANIMATION_FRAME,command.kind());
         assertEquals(105,command.x());assertEquals(227,command.y());
@@ -38,7 +38,7 @@ public final class DemoSpriteAnimatorFrameResolverTest {
         DemoSpriteAnimationTimeline.State paused=
                 DemoSpriteAnimationTimeline.restoreState(m,0,1,-1);
         DemoSpriteAnimatorDrawCommand command=DemoSpriteAnimatorFrameResolver.resolve(
-                true,paused,DemoSpriteAnimatorTransform.initial(4,8),
+                true,paused,0,-1,DemoSpriteAnimatorTransform.initial(4,8),
                 new int[]{16},new int[]{32},1);
         assertEquals(DemoSpriteAnimatorDrawCommand.Kind.MODULE,command.kind());
         assertEquals(0,command.resourceIndex());
@@ -51,7 +51,7 @@ public final class DemoSpriteAnimatorFrameResolverTest {
         DemoSpriteAnimationTimeline.State state=
                 DemoSpriteAnimationTimeline.initialState(m,0);
         DemoSpriteAnimatorDrawPlan plan=DemoSpriteAnimatorFrameResolver.resolvePlan(
-                true,state,DemoSpriteAnimatorTransform.initial(10,20),
+                true,state,-1,-1,DemoSpriteAnimatorTransform.initial(10,20),
                 new int[]{100},new int[]{200},0,m,new DemoSpriteModuleImage[0]);
         assertEquals(DemoSpriteAnimatorDrawCommand.Kind.ANIMATION_FRAME,plan.kind());
         assertNotNull(plan.animationFrame());
@@ -62,7 +62,7 @@ public final class DemoSpriteAnimatorFrameResolverTest {
 
     @Test public void absentSpriteDoesNotRequireAnimationOrHierarchy(){
         DemoSpriteAnimatorDrawCommand command=DemoSpriteAnimatorFrameResolver.resolve(
-                false,null,null,null,null,0);
+                false,null,-1,-1,null,null,null,0);
         assertEquals(DemoSpriteAnimatorDrawCommand.Kind.NONE,command.kind());
     }
 
