@@ -17,6 +17,20 @@ package MeongDev.DIRUNA.GloftDIRU.core.demo;
 public final class DemoSpriteAnimatorFrameResolver {
     private DemoSpriteAnimatorFrameResolver() {}
 
+    /** Resolves a draw plan directly from the immutable decoded resource boundary. */
+    public static DemoSpriteAnimatorDrawPlan resolvePlan(boolean hasSprite,
+            DemoSpriteAnimationTimeline.State animation,
+            int moduleIndexWhenNotAnimating, int compositeFrameIndexWhenNotAnimating,
+            DemoSpriteAnimatorTransform.Position local,
+            int[] parentX, int[] parentY, int flags, DemoSpriteResource resource) {
+        if (resource == null) {
+            throw new IllegalArgumentException("decoded sprite resource is required");
+        }
+        return resolvePlan(hasSprite, animation, moduleIndexWhenNotAnimating,
+                compositeFrameIndexWhenNotAnimating, local, parentX, parentY, flags,
+                resource.metadata(), resource.copyModuleImages());
+    }
+
     /** Resolves the complete renderer-neutral plan from one validated animator snapshot. */
     public static DemoSpriteAnimatorDrawPlan resolvePlan(boolean hasSprite,
             DemoSpriteAnimationTimeline.State animation,
