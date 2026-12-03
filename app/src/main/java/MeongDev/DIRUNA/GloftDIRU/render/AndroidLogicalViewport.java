@@ -3,6 +3,7 @@ package MeongDev.DIRUNA.GloftDIRU.render;
 import MeongDev.DIRUNA.GloftDIRU.core.LogicalViewport;
 
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 
 /**
  * Applies a centered, aspect-preserving logical viewport to an Android Canvas.
@@ -50,18 +51,20 @@ public final class AndroidLogicalViewport {
 
         int saveCount = canvas.save();
 
-        // Establish the visible game area in device coordinates before
-        // changing the Canvas transform. This keeps the side bars clipped
-        // independently of the logical-to-surface transform.
+        // Clip in the current (device) coordinate space before applying
+        // the logical transform, so landscape side bars remain excluded.
         canvas.clipRect(offsetX, offsetY,
                 offsetX + contentWidth, offsetY + contentHeight);
 
-        // Compose the transform through Canvas operations in their intended
-        // order: center the viewport, scale logical units, then apply camera
-        // translation in logical units.
-        canvas.translate(offsetX, offsetY);
-        canvas.scale(scale, scale);
-        canvas.translate(-cameraX, -cameraY);
+        // A single affine matrix avoids order-dependent Canvas translate/scale
+        // calls. Camera coordinates are expressed in logical game units.
+        Matrix logicalToSurface = new Matrix();
+        logicalToSurface.setValues(new float[]{
+                scale, 0f, offsetX - scale * cameraX,
+                0f, scale, offsetY - scale * cameraY,
+                0f, 0f, 1f
+        });
+        canvas.concat(logicalToSurface);
 
         return new Frame(canvas, saveCount, scale, offsetX, offsetY,
                 contentWidth, contentHeight);
