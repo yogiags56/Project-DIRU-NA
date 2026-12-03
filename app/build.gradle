@@ -3,6 +3,16 @@ plugins {
 }
 
 android {
+    testOptions {
+        unitTests.all {
+            testLogging {
+                events "failed"
+                exceptionFormat "full"
+                showStandardStreams = true
+            }
+        }
+    }
+
     namespace 'MeongDev.DIRUNA.GloftDIRU'
     compileSdk 36
 
