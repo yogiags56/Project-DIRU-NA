@@ -71,12 +71,12 @@ public final class DemoSpriteAnimatorFrameResolverTest {
         DemoSpriteAnimationTimeline.State state=
                 DemoSpriteAnimationTimeline.initialState(m,0);
         try{
-            DemoSpriteAnimatorFrameResolver.resolve(true,null,
+            DemoSpriteAnimatorFrameResolver.resolve(true,null,-1,-1,
                     DemoSpriteAnimatorTransform.initial(0,0),new int[0],new int[0],0);
             fail("animation state required");
         }catch(IllegalArgumentException expected){}
         try{
-            DemoSpriteAnimatorFrameResolver.resolve(true,state,
+            DemoSpriteAnimatorFrameResolver.resolve(true,state,-1,-1,
                     DemoSpriteAnimatorTransform.initial(0,0),new int[0],null,0);
             fail("parent Y required");
         }catch(IllegalArgumentException expected){}
