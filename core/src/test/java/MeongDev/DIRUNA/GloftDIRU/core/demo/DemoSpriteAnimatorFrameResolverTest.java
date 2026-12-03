@@ -46,6 +46,20 @@ public final class DemoSpriteAnimatorFrameResolverTest {
         assertEquals(1,command.flags());
     }
 
+    @Test public void resolvesSnapshotThroughToRendererNeutralAnimationPlan(){
+        DemoSpriteMetadataReader m=metadata();
+        DemoSpriteAnimationTimeline.State state=
+                DemoSpriteAnimationTimeline.initialState(m,0);
+        DemoSpriteAnimatorDrawPlan plan=DemoSpriteAnimatorFrameResolver.resolvePlan(
+                true,state,DemoSpriteAnimatorTransform.initial(10,20),
+                new int[]{100},new int[]{200},0,m,new DemoSpriteModuleImage[0]);
+        assertEquals(DemoSpriteAnimatorDrawCommand.Kind.ANIMATION_FRAME,plan.kind());
+        assertNotNull(plan.animationFrame());
+        assertNotNull(plan.composition());
+        assertEquals(110,plan.animationFrame().drawBaseX());
+        assertEquals(220,plan.animationFrame().drawBaseY());
+    }
+
     @Test public void absentSpriteDoesNotRequireAnimationOrHierarchy(){
         DemoSpriteAnimatorDrawCommand command=DemoSpriteAnimatorFrameResolver.resolve(
                 false,null,null,null,null,0);
