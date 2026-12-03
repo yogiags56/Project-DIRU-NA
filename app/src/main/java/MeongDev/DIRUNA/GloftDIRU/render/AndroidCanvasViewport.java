@@ -4,6 +4,7 @@ import MeongDev.DIRUNA.GloftDIRU.core.LogicalViewport;
 import MeongDev.DIRUNA.GloftDIRU.core.ViewportLayout;
 
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 
 /**
  * Applies a centered aspect-fit logical viewport to an Android Canvas.
@@ -27,9 +28,13 @@ public final class AndroidCanvasViewport {
         ViewportLayout layout = ViewportLayout.fit(logical, surfaceWidth, surfaceHeight);
         canvas.save();
         canvas.clipRect(layout.left(), layout.top(), layout.right(), layout.bottom());
-        canvas.translate(layout.left(), layout.top());
-        canvas.scale(layout.scale(), layout.scale());
-        canvas.translate(-cameraX, -cameraY);
+        Matrix logicalToSurface = new Matrix();
+        logicalToSurface.setValues(new float[]{
+                layout.scale(), 0f, layout.left() - layout.scale() * cameraX,
+                0f, layout.scale(), layout.top() - layout.scale() * cameraY,
+                0f, 0f, 1f
+        });
+        canvas.concat(logicalToSurface);
         return layout;
     }
 
