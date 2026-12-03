@@ -56,3 +56,13 @@ Validation remains pending until Gradle unit tests and an Android debug build ex
 The available log does **not** show four runtime pixel assertions failing. The workflow stops earlier at `:core:compileTestJava` with 23 Java compiler errors in `DemoSpriteAnimationFrameDescriptorTest`: the compiler cannot resolve `DemoSpriteMetadataReader`, `DemoSpriteAnimationFrameDescriptor`, and `DemoParseException`. The Android storage tests and debug APK task are consequently skipped.
 
 The current branch content endpoint exposes the corresponding production source files under `core/src/main/java/MeongDev/DIRUNA/GloftDIRU/core/demo/`, while those paths are absent when queried at the older run head commit `84966aa`. This points to a source-tree/commit-head mismatch for that workflow run, not evidence of four viewport/alpha runtime failures. Re-run CI against the current branch head before changing renderer behavior. Do not report a green build until the new run completes.
+
+
+## DEV-003W10.44 follow-up — Android Canvas transform correction
+
+The first Android unit-test run reached 35 tests and reported three pixel-level failures in the two viewport adapters. Follow-up changes:
+- Use an explicit logical-to-surface matrix as the Canvas matrix rather than concatenating it with an existing matrix.
+- Clip the logical viewport adapter to the centered content rectangle, not the entire surface.
+- Remove a Robolectric matrix-inspection assertion from the landscape test; pixel-boundary assertions remain.
+
+These are candidate fixes only. They require a fresh CI run before they can be considered validated. Avoid integrating either viewport adapter into gameplay until the run is green.
