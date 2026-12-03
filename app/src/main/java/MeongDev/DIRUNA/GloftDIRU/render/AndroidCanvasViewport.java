@@ -34,7 +34,7 @@ public final class AndroidCanvasViewport {
                 0f, layout.scale(), layout.top() - layout.scale() * cameraY,
                 0f, 0f, 1f
         });
-        canvas.concat(logicalToSurface);
+        canvas.setMatrix(logicalToSurface);
         return layout;
     }
 
