@@ -49,3 +49,10 @@ Added a renderer-side viewport layer while keeping physical display policy out o
 Added core tests for exact-aspect, tall, square, coordinate mapping, and invalid dimensions. Added Robolectric tests for clipping, camera translation, and non-finite camera rejection.
 
 Validation remains pending until Gradle unit tests and an Android debug build execute successfully. This adapter is not yet wired into the launcher or a gameplay loop; no playable build is claimed.
+
+
+## CI diagnosis — run #1191 (commit 84966aa)
+
+The available log does **not** show four runtime pixel assertions failing. The workflow stops earlier at `:core:compileTestJava` with 23 Java compiler errors in `DemoSpriteAnimationFrameDescriptorTest`: the compiler cannot resolve `DemoSpriteMetadataReader`, `DemoSpriteAnimationFrameDescriptor`, and `DemoParseException`. The Android storage tests and debug APK task are consequently skipped.
+
+The current branch content endpoint exposes the corresponding production source files under `core/src/main/java/MeongDev/DIRUNA/GloftDIRU/core/demo/`, while those paths are absent when queried at the older run head commit `84966aa`. This points to a source-tree/commit-head mismatch for that workflow run, not evidence of four viewport/alpha runtime failures. Re-run CI against the current branch head before changing renderer behavior. Do not report a green build until the new run completes.
