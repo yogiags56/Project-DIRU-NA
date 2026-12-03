@@ -81,6 +81,48 @@ public final class AndroidCanvasViewportTest {
     }
 
     @Test
+    public void reportsCanvasMatrixAndClipBehavior() {
+        Paint paint = new Paint();
+        paint.setColor(Color.BLUE);
+        Matrix transform = new Matrix();
+        transform.setValues(new float[]{
+                2f, 0f, 8f,
+                0f, 2f, 8f,
+                0f, 0f, 1f
+        });
+
+        Bitmap concatBitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        Canvas concatCanvas = new Canvas(concatBitmap);
+        concatCanvas.clipRect(8, 8, 24, 24);
+        concatCanvas.concat(transform);
+        concatCanvas.drawRect(0, 0, 16, 16, paint);
+        Matrix concatReadback = new Matrix();
+        concatCanvas.getMatrix(concatReadback);
+        float[] concatValues = new float[9];
+        concatReadback.getValues(concatValues);
+        System.err.printf("canvas probe concat: matrix=%s pixels=%08x,%08x,%08x%n",
+                java.util.Arrays.toString(concatValues),
+                concatBitmap.getPixel(9, 9), concatBitmap.getPixel(20, 20),
+                concatBitmap.getPixel(30, 30));
+
+        Bitmap setBitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        Canvas setCanvas = new Canvas(setBitmap);
+        setCanvas.clipRect(8, 8, 24, 24);
+        setCanvas.setMatrix(transform);
+        setCanvas.drawRect(0, 0, 16, 16, paint);
+        Matrix setReadback = new Matrix();
+        setCanvas.getMatrix(setReadback);
+        float[] setValues = new float[9];
+        setReadback.getValues(setValues);
+        System.err.printf("canvas probe setMatrix: matrix=%s pixels=%08x,%08x,%08x%n",
+                java.util.Arrays.toString(setValues),
+                setBitmap.getPixel(9, 9), setBitmap.getPixel(20, 20),
+                setBitmap.getPixel(30, 30));
+        concatBitmap.recycle();
+        setBitmap.recycle();
+    }
+
+    @Test
     public void rejectsNonFiniteCameraCoordinates() {
         Bitmap target = Bitmap.createBitmap(240, 320, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(target);
