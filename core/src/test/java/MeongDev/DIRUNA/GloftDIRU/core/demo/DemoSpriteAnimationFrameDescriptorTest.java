@@ -1,5 +1,10 @@
 package MeongDev.DIRUNA.GloftDIRU.core.demo;
 
+// Explicit references keep the production/test source contract visible in CI.
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoParseException;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimationFrameDescriptor;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteMetadataReader;
+
 import org.junit.Test;
 import java.io.ByteArrayOutputStream;
 import static org.junit.Assert.*;
