@@ -20,6 +20,7 @@ public final class DemoSpriteAnimatorFrameResolver {
     /** Resolves the complete renderer-neutral plan from one validated animator snapshot. */
     public static DemoSpriteAnimatorDrawPlan resolvePlan(boolean hasSprite,
             DemoSpriteAnimationTimeline.State animation,
+            int moduleIndexWhenNotAnimating, int compositeFrameIndexWhenNotAnimating,
             DemoSpriteAnimatorTransform.Position local,
             int[] parentX, int[] parentY, int flags,
             DemoSpriteMetadataReader metadata, DemoSpriteModuleImage[] moduleImages) {
@@ -27,12 +28,14 @@ public final class DemoSpriteAnimatorFrameResolver {
             throw new IllegalArgumentException("sprite metadata and module images are required");
         }
         DemoSpriteAnimatorDrawCommand command =
-                resolve(hasSprite, animation, local, parentX, parentY, flags);
+                resolve(hasSprite, animation, moduleIndexWhenNotAnimating,
+                        compositeFrameIndexWhenNotAnimating, local, parentX, parentY, flags);
         return DemoSpriteAnimatorDrawPlan.resolve(command, metadata, moduleImages);
     }
 
     public static DemoSpriteAnimatorDrawCommand resolve(boolean hasSprite,
             DemoSpriteAnimationTimeline.State animation,
+            int moduleIndexWhenNotAnimating, int compositeFrameIndexWhenNotAnimating,
             DemoSpriteAnimatorTransform.Position local,
             int[] parentX, int[] parentY, int flags) {
         if (!hasSprite) {
@@ -45,8 +48,12 @@ public final class DemoSpriteAnimatorFrameResolver {
         }
         DemoSpriteAnimatorTransform.WorldPosition world =
                 DemoSpriteAnimatorTransform.worldPosition(local, parentX, parentY);
+        boolean animated = animation.frameTime() >= 0;
+        int moduleOrAnimationIndex = animated
+                ? animation.animationIndex() : moduleIndexWhenNotAnimating;
+        int frameIndex = animated
+                ? animation.frameIndex() : compositeFrameIndexWhenNotAnimating;
         return DemoSpriteAnimatorDrawCommand.resolve(true,
-                animation.frameTime(), animation.animationIndex(),
-                animation.frameIndex(), world, flags);
+                animation.frameTime(), moduleOrAnimationIndex, frameIndex, world, flags);
     }
 }
