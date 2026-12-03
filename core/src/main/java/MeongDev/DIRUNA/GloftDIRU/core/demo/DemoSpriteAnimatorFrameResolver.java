@@ -1,0 +1,38 @@
+package MeongDev.DIRUNA.GloftDIRU.core.demo;
+
+/**
+ * Joins the validated animator clock and hierarchy transform to the
+ * renderer-neutral draw-command selector.
+ *
+ * The source draw() order is: reject a null sprite; sum local and ancestor
+ * positions; select animation-frame drawing when crtTime >= 0, otherwise
+ * module drawing when animationIndex >= 0, otherwise composite-frame drawing
+ * when animationFrameIndex >= 0.
+ *
+ * This adapter consumes an animation Timeline.State, so its animation index
+ * and frame index must already have been validated against sprite metadata.
+ * It deliberately does not call applyFrameOffset(): the legacy draw() method
+ * does not call it, and drawAnimationFrame() owns FLAG_OFFSET_AF handling.
+ */
+public final class DemoSpriteAnimatorFrameResolver {
+    private DemoSpriteAnimatorFrameResolver() {}
+
+    public static DemoSpriteAnimatorDrawCommand resolve(boolean hasSprite,
+            DemoSpriteAnimationTimeline.State animation,
+            DemoSpriteAnimatorTransform.Position local,
+            int[] parentX, int[] parentY, int flags) {
+        if (!hasSprite) {
+            return DemoSpriteAnimatorDrawCommand.resolve(
+                    false, 0, -1, -1, null, flags);
+        }
+        if (animation == null || local == null || parentX == null || parentY == null) {
+            throw new IllegalArgumentException(
+                    "sprite animation and hierarchy position are required");
+        }
+        DemoSpriteAnimatorTransform.WorldPosition world =
+                DemoSpriteAnimatorTransform.worldPosition(local, parentX, parentY);
+        return DemoSpriteAnimatorDrawCommand.resolve(true,
+                animation.frameTime(), animation.animationIndex(),
+                animation.frameIndex(), world, flags);
+    }
+}
