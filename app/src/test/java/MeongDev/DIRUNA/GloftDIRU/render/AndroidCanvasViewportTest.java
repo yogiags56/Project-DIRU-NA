@@ -25,12 +25,10 @@ public final class AndroidCanvasViewportTest {
         Paint paint = new Paint();
         paint.setColor(Color.RED);
 
-        int saveCount = canvas.save();
         ViewportLayout layout = AndroidCanvasViewport.begin(canvas,
                 LogicalViewport.INITIAL_PORTRAIT, 1080, 2400, 0f, 0f);
         canvas.drawRect(-20, -20, 260, 340, paint);
         AndroidCanvasViewport.restore(canvas);
-        canvas.restoreToCount(saveCount);
 
         assertEquals(0f, layout.left(), 0.001f);
         assertEquals(480f, layout.top(), 0.001f);
