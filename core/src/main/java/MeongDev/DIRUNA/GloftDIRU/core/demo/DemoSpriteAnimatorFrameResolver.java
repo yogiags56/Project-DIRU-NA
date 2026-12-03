@@ -17,6 +17,20 @@ package MeongDev.DIRUNA.GloftDIRU.core.demo;
 public final class DemoSpriteAnimatorFrameResolver {
     private DemoSpriteAnimatorFrameResolver() {}
 
+    /** Resolves the complete renderer-neutral plan from one validated animator snapshot. */
+    public static DemoSpriteAnimatorDrawPlan resolvePlan(boolean hasSprite,
+            DemoSpriteAnimationTimeline.State animation,
+            DemoSpriteAnimatorTransform.Position local,
+            int[] parentX, int[] parentY, int flags,
+            DemoSpriteMetadataReader metadata, DemoSpriteModuleImage[] moduleImages) {
+        if (metadata == null || moduleImages == null) {
+            throw new IllegalArgumentException("sprite metadata and module images are required");
+        }
+        DemoSpriteAnimatorDrawCommand command =
+                resolve(hasSprite, animation, local, parentX, parentY, flags);
+        return DemoSpriteAnimatorDrawPlan.resolve(command, metadata, moduleImages);
+    }
+
     public static DemoSpriteAnimatorDrawCommand resolve(boolean hasSprite,
             DemoSpriteAnimationTimeline.State animation,
             DemoSpriteAnimatorTransform.Position local,
