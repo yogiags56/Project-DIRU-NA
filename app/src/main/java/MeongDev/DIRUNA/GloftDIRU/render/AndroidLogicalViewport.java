@@ -24,6 +24,14 @@ public final class AndroidLogicalViewport {
     }
 
     public Frame beginFrame(Canvas canvas) {
+        return beginFrame(canvas, 0f, 0f);
+    }
+
+    /** Begins a frame with camera translation expressed in logical game units. */
+    public Frame beginFrame(Canvas canvas, float cameraX, float cameraY) {
+        if (!Float.isFinite(cameraX) || !Float.isFinite(cameraY)) {
+            throw new IllegalArgumentException("camera coordinates must be finite");
+        }
         if (canvas == null) {
             throw new IllegalArgumentException("canvas is required");
         }
@@ -49,8 +57,8 @@ public final class AndroidLogicalViewport {
         // and guarantees that the centering offsets remain in surface pixels.
         Matrix logicalToSurface = new Matrix();
         logicalToSurface.setValues(new float[]{
-                scale, 0f, offsetX,
-                0f, scale, offsetY,
+                scale, 0f, offsetX - scale * cameraX,
+                0f, scale, offsetY - scale * cameraY,
                 0f, 0f, 1f
         });
         canvas.setMatrix(logicalToSurface);
