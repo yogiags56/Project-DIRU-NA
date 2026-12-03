@@ -49,14 +49,16 @@ public final class AndroidLogicalViewport {
         float offsetY = (surfaceHeight - contentHeight) / 2f;
 
         int saveCount = canvas.save();
-        canvas.clipRect(offsetX, offsetY, offsetX + contentWidth, offsetY + contentHeight);
 
-        // Install the complete logical-to-surface transform in one operation.
-        // An explicit matrix avoids order-dependent translate()/scale() behavior
-        // and guarantees that the centering offsets remain in surface pixels.
+        // Establish the logical-to-surface transform first. Clip in world
+        // coordinates after applying camera translation so the clip maps back
+        // to the fixed content rectangle on the physical surface.
         canvas.translate(offsetX, offsetY);
         canvas.scale(scale, scale);
         canvas.translate(-cameraX, -cameraY);
+        canvas.clipRect(cameraX, cameraY,
+                cameraX + logicalViewport.width(),
+                cameraY + logicalViewport.height());
 
         return new Frame(canvas, saveCount, scale, offsetX, offsetY,
                 contentWidth, contentHeight);
