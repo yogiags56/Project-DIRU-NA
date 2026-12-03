@@ -94,7 +94,7 @@ public final class AndroidSpriteCanvasRendererTest {
         AndroidSpriteCanvasRenderer renderer = new AndroidSpriteCanvasRenderer();
         Bitmap target = Bitmap.createBitmap(3, 1, Bitmap.Config.ARGB_8888);
 
-        renderer.draw(new Canvas(target), modulePlan(image, 0));
+        renderer.draw(new Canvas(target), DemoSpriteAnimatorDrawPlan.module(image, 0, 0, 0));
 
         assertEquals("transparent pixel stays transparent", 0, Color.alpha(target.getPixel(0, 0)));
         assertEquals("semi-transparent alpha is retained", 128, Color.alpha(target.getPixel(1, 0)));
