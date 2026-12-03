@@ -91,6 +91,19 @@ public final class AndroidCanvasViewportTest {
                 0f, 0f, 1f
         });
 
+        Bitmap baselineBitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        Canvas baselineCanvas = new Canvas(baselineBitmap);
+        baselineCanvas.drawRect(0, 0, 16, 16, paint);
+        System.err.printf("canvas probe baseline: %08x,%08x%n",
+                baselineBitmap.getPixel(1, 1), baselineBitmap.getPixel(20, 20));
+
+        Bitmap clipBitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        Canvas clipCanvas = new Canvas(clipBitmap);
+        clipCanvas.clipRect(8, 8, 24, 24);
+        clipCanvas.drawRect(0, 0, 16, 16, paint);
+        System.err.printf("canvas probe clipOnly: %08x,%08x%n",
+                clipBitmap.getPixel(9, 9), clipBitmap.getPixel(30, 30));
+
         Bitmap concatBitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
         Canvas concatCanvas = new Canvas(concatBitmap);
         concatCanvas.clipRect(8, 8, 24, 24);
@@ -118,6 +131,8 @@ public final class AndroidCanvasViewportTest {
                 java.util.Arrays.toString(setValues),
                 setBitmap.getPixel(9, 9), setBitmap.getPixel(20, 20),
                 setBitmap.getPixel(30, 30));
+        baselineBitmap.recycle();
+        clipBitmap.recycle();
         concatBitmap.recycle();
         setBitmap.recycle();
     }
