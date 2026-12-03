@@ -57,6 +57,9 @@ public final class AndroidLogicalViewportTest {
 
         }
 
+        System.err.printf("landscape pixels: %08x %08x %08x %08x%n",
+                target.getPixel(100, 200), target.getPixel(220, 10),
+                target.getPixel(579, 479), target.getPixel(700, 200));
         assertEquals(Color.TRANSPARENT, target.getPixel(100, 200));
         assertEquals(Color.GREEN, target.getPixel(220, 10));
         assertEquals(Color.GREEN, target.getPixel(579, 479));
