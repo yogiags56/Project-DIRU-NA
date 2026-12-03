@@ -38,8 +38,8 @@ public final class AndroidSpriteResourceSessionTest {
         AndroidSpriteResourceSession session = new AndroidSpriteResourceSession(
                 payload(),0,new LogicalViewport(8,8));
         Bitmap target=Bitmap.createBitmap(8,8,Bitmap.Config.ARGB_8888);
-        session.drawModule(new Canvas(target),0,1,2,0,0f,0f);
-        assertEquals(0xff000000,target.getPixel(1,2));
+        session.drawModule(new Canvas(target),0,0,2,0,0f,0f);
+        assertEquals(0xff000000,target.getPixel(0,2));
         assertEquals(0xff000007,target.getPixel(8-1,2));
         assertEquals(1,session.cachedBitmapCount());
         session.close();
