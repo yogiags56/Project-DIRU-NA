@@ -83,6 +83,9 @@ public final class AndroidGameplaySceneView extends View {
 
     public AndroidGameplaySceneFrame submittedFrame() { return submittedFrame; }
 
+    /** Current number of retained Android bitmap orientations. */
+    public int cachedBitmapCount() { return spriteRenderer.cachedBitmapCount(); }
+
     public void setInputListener(InputListener listener) {
         inputListener = listener;
     }
