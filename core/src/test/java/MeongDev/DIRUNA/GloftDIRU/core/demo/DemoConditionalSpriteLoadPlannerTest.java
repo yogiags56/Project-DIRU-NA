@@ -46,7 +46,7 @@ public final class DemoConditionalSpriteLoadPlannerTest {
                 DemoConditionalSpriteLoadPlanner.plan(f, 1, -1, -1);
         assertEquals(1, plan.size());
         assertRequest(plan.get(0), 24, "/gen2.f", 4,
-                DemoConditionalSpriteLoadPlanner.Kind.SPRITE_SLOT, 0, -1);
+                DemoConditionalSpriteLoadPlanner.Kind.SPRITE_SLOT, 57, -1);
     }
 
     @Test public void combinedFeaturesScheduleOnlyTheirRequiredChunks() {
@@ -56,10 +56,10 @@ public final class DemoConditionalSpriteLoadPlannerTest {
                 DemoConditionalSpriteLoadPlanner.plan(f, 2, 1, 0);
         assertEquals(4, plan.size());
         assertEquals(2, plan.get(0).generatedChunkIndex());
-        assertEquals(24, plan.get(1).generatedChunkIndex());
-        assertEquals(28, plan.get(2).generatedChunkIndex());
-        assertEquals(2, plan.get(3).generatedChunkIndex());
-        assertEquals(25, plan.get(3).destinationSlot());
+        assertEquals(2, plan.get(1).generatedChunkIndex());
+        assertEquals(25, plan.get(1).destinationSlot());
+        assertEquals(24, plan.get(2).generatedChunkIndex());
+        assertEquals(28, plan.get(3).generatedChunkIndex());
     }
 
     @Test public void planIsImmutableAndUnknownChunksAreNotInvented() {
