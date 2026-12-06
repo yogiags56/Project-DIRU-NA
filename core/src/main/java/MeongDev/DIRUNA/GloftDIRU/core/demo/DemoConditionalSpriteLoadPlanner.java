@@ -60,7 +60,7 @@ public final class DemoConditionalSpriteLoadPlanner {
 
         // AUDIT-016: generated chunk 24 is created only for fan-pot stages.
         if (features.requiresFanPot()) {
-            out.add(request(24, Kind.SPRITE_SLOT, 0, -1));
+            out.add(request(24, Kind.SPRITE_SLOT, 57, -1));
         }
 
         // AUDIT-016: generated chunk 28 -> sprite slot 45 only for potion stages.
