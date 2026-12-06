@@ -8,13 +8,6 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public final class DemoGameplayRenderFrameTest {
-    private static DemoSpriteAnimatorDrawPlan nonePlan() {
-        DemoSpriteAnimatorDrawCommand command = DemoSpriteAnimatorDrawCommand.resolve(
-                false, -1, -1, -1, null, 0);
-        return DemoSpriteAnimatorDrawPlan.resolve(command,
-                new DemoSpriteMetadataReader(new byte[0]), new DemoSpriteModuleImage[0]);
-    }
-
     @Test
     public void preservesSimulationTickAndPainterOrder() {
         DemoSpriteAnimatorDrawPlan first = DemoSpriteAnimatorDrawPlan.module(
