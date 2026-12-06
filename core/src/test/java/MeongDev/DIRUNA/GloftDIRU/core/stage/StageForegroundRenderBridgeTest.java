@@ -54,14 +54,16 @@ public final class StageForegroundRenderBridgeTest {
             u8(out, 0); u8(out, 0); u8(out, 1); u8(out, 1);
         }
 
-        u16(out, 3); // animation-frame records
-        for (int i = 0; i < 3; i++) {
-            u8(out, i); u8(out, 1); u8(out, 0); u8(out, 0); u8(out, 0);
+        u16(out, 9); // three animation-frame records for each of three animations
+        for (int animation = 0; animation < 3; animation++) {
+            for (int frame = 0; frame < 3; frame++) {
+                u8(out, frame); u8(out, 1); u8(out, 0); u8(out, 0); u8(out, 0);
+            }
         }
 
         u16(out, 3); // animation count
         for (int i = 0; i < 3; i++) {
-            u8(out, 1); u8(out, 0); u16(out, i);
+            u8(out, 3); u8(out, 0); u16(out, i * 3);
         }
 
         u16(out, DemoSpritePaletteReader.PIXEL_FORMAT_8888);
@@ -184,6 +186,8 @@ public final class StageForegroundRenderBridgeTest {
                 built.frame().drawPlan(1).kind());
         assertEquals(DemoSpriteAnimatorDrawCommand.Kind.ANIMATION_FRAME,
                 built.frame().drawPlan(2).kind());
+        assertEquals(1, built.frame().drawPlan(1).animationFrame().animationFrameIndex());
+        assertEquals(2, built.frame().drawPlan(2).animationFrame().animationFrameIndex());
         assertEquals(DemoSpriteAnimatorDrawCommand.Kind.COMPOSITE_FRAME,
                 built.frame().drawPlan(3).kind());
         assertEquals(DemoSpriteAnimatorDrawCommand.Kind.COMPOSITE_FRAME,
