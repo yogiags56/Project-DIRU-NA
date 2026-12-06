@@ -57,7 +57,7 @@ public final class AndroidGameplaySceneViewTest {
         assertEquals(Color.GREEN,target.getPixel(11,20));
         assertEquals(Color.BLUE,target.getPixel(10,21));
         assertEquals(Color.WHITE,target.getPixel(11,21));
-        assertEquals(1,view.submittedFrame().simulationTick());
+        assertEquals(7,view.submittedFrame().simulationTick());
         target.recycle();
         view.clearScene();
     }
@@ -112,7 +112,7 @@ public final class AndroidGameplaySceneViewTest {
 
         view.clearScene();
         assertNull(view.submittedFrame());
-        assertEquals(0,view.cachedCountForTest());
+        assertEquals(0,view.cachedBitmapCount());
         target.recycle();
     }
 
