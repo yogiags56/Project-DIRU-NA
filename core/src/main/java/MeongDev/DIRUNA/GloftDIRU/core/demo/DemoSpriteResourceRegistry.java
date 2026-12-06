@@ -15,6 +15,21 @@ public final class DemoSpriteResourceRegistry {
             new LinkedHashMap<String, DemoSpriteLoadedResource>();
     private long generation;
 
+    /** One atomic view of registry membership and its generation. */
+    public static final class Snapshot {
+        private final long generation;
+        private final Map<String, DemoSpriteLoadedResource> resources;
+
+        private Snapshot(long generation, Map<String, DemoSpriteLoadedResource> resources) {
+            this.generation = generation;
+            this.resources = Collections.unmodifiableMap(
+                    new LinkedHashMap<String, DemoSpriteLoadedResource>(resources));
+        }
+
+        public long generation() { return generation; }
+        public Map<String, DemoSpriteLoadedResource> resources() { return resources; }
+    }
+
     public synchronized long generation() { return generation; }
 
     public synchronized int size() { return resources.size(); }
@@ -82,6 +97,14 @@ public final class DemoSpriteResourceRegistry {
     public synchronized Map<String, DemoSpriteLoadedResource> snapshot() {
         return Collections.unmodifiableMap(
                 new LinkedHashMap<String, DemoSpriteLoadedResource>(resources));
+    }
+
+    /**
+     * Atomically captures registry membership and generation for lifecycle
+     * observers. A consumer can detect whether a newer snapshot is required.
+     */
+    public synchronized Snapshot snapshotState() {
+        return new Snapshot(generation, resources);
     }
 
     private static boolean validLookup(String contextId, int legacySlot) {
