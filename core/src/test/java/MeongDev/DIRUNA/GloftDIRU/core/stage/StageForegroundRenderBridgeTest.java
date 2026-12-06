@@ -33,7 +33,7 @@ public final class StageForegroundRenderBridgeTest {
         u16(out, (int) (value >>> 16));
     }
 
-    /** Three 1x1 frames and three one-frame animations, all using module zero. */
+    /** Seven 1x1 frames plus three three-frame animations, all using module zero. */
     private static byte[] spritePayload() {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         for (int i = 0; i < 6; i++) u8(out, 0);
@@ -41,16 +41,16 @@ public final class StageForegroundRenderBridgeTest {
         u16(out, 1); // module count
         u8(out, 1); u8(out, 1); // module 0: 1x1
 
-        u16(out, 3); // frame-module records
-        for (int i = 0; i < 3; i++) {
+        u16(out, 7); // frame-module records
+        for (int i = 0; i < 7; i++) {
             u8(out, 0); u8(out, 0); u8(out, 0); u8(out, 0);
         }
 
-        u16(out, 3); // frame count
-        for (int i = 0; i < 3; i++) {
+        u16(out, 7); // frame count
+        for (int i = 0; i < 7; i++) {
             u8(out, 1); u8(out, 0); u16(out, i);
         }
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 7; i++) {
             u8(out, 0); u8(out, 0); u8(out, 1); u8(out, 1);
         }
 
@@ -67,7 +67,8 @@ public final class StageForegroundRenderBridgeTest {
         }
 
         u16(out, DemoSpritePaletteReader.PIXEL_FORMAT_8888);
-        u8(out, 1); u8(out, 1);
+        u8(out, 2); u8(out, 1);
+        u32(out, 0xFFFFFFFFL);
         u32(out, 0xFFFFFFFFL);
         u16(out, 0x5602); // I256
         u16(out, 1); u8(out, 0);
@@ -75,16 +76,27 @@ public final class StageForegroundRenderBridgeTest {
     }
 
     private static DemoSpriteLoadedResource resource(int slot) {
+        return resource(CONTEXT, slot, 0);
+    }
+
+    private static DemoSpriteLoadedResource resource(String context, int slot, int paletteIndex) {
         byte[] payload = spritePayload();
         DemoSpriteMetadataReader metadata = DemoSpriteMetadataReader.parse(payload);
         DemoSpritePaletteReader palette = DemoSpritePaletteReader.parse(payload, metadata);
         DemoSpriteResourceBinding binding = DemoSpriteResourceBinding.of(
-                CONTEXT, "/fixture.f", 0, slot,
+                context, "/gen2.f", 8, slot,
                 DemoSpriteResourceBinding.PalettePolicy.FIXED, 0, -1);
-        return DemoSpriteLoadedResource.of(binding, metadata, palette, 0,
+        return DemoSpriteLoadedResource.of(binding, metadata, palette, paletteIndex,
                 new DemoSpriteModuleImage[]{
                         DemoSpriteModuleImage.of(1, 1, new int[]{0xFFFFFFFF})
                 });
+    }
+
+    private static DemoSpriteResourceRegistry paletteRegistry() {
+        DemoSpriteResourceRegistry registry = new DemoSpriteResourceRegistry();
+        registry.install(resource(CONTEXT + ":palette:0", 45, 0));
+        registry.install(resource(CONTEXT + ":palette:1", 45, 1));
+        return registry;
     }
 
     private static DemoSpriteResourceRegistry registry(int... slots) {
@@ -163,12 +175,35 @@ public final class StageForegroundRenderBridgeTest {
         assertEquals(1,aboveWater.suppressedDoorCells());
     }
 
-    @Test public void unknownAndTextureBackedCodesRemainExplicitlyUnsupported() {
+    @Test public void code8And9UseAuditedSprite45PaletteFallbackAndTickFrames() {
+        StageForegroundRenderResolver.Result result = StageForegroundRenderResolver.resolve(
+                stage(3,1,new int[]{8, 9 | 0x100, 8 | 0x200}), 0, 0, 20);
+        assertEquals(3, result.drawCount());
+        assertEquals(0, result.unsupportedForegroundCells());
+
+        assertEquals(45, result.draws().get(0).spriteSlot());
+        assertEquals(1, result.draws().get(0).paletteIndex());
+        assertEquals(0, result.draws().get(0).frameIndex());
+
+        assertEquals(45, result.draws().get(1).spriteSlot());
+        assertEquals(0, result.draws().get(1).paletteIndex());
+        assertEquals(1, result.draws().get(1).frameIndex());
+
+        assertEquals(1, result.draws().get(2).paletteIndex());
+        assertEquals(6, result.draws().get(2).frameIndex());
+
+        StageForegroundRenderResolver.Result dynamic = StageForegroundRenderResolver.resolve(
+                stage(1, 1, new int[]{9 | 0x200}), 0, 0, 24);
+        assertEquals(1, dynamic.draws().get(0).frameIndex());
+    }
+
+    @Test public void unknownForegroundCodesRemainExplicitlyUnsupported() {
         StageForegroundRenderResolver.Result result = StageForegroundRenderResolver.resolve(
                 stage(3,1,new int[]{0,8,222}),0,0);
-        assertEquals(2,result.unsupportedForegroundCells());
+        assertEquals(1,result.unsupportedForegroundCells());
         assertEquals(1,result.emptyCells());
-        assertEquals(0,result.drawCount());
+        assertEquals(1,result.drawCount());
+        assertEquals(45,result.draws().get(0).spriteSlot());
     }
 
     @Test public void buildsImmutableRenderFrameFromRegistrySnapshot() {
@@ -193,6 +228,25 @@ public final class StageForegroundRenderBridgeTest {
         assertEquals(DemoSpriteAnimatorDrawCommand.Kind.COMPOSITE_FRAME,
                 built.frame().drawPlan(4).kind());
         assertEquals(96,built.frame().drawPlan(4).y());
+    }
+
+    @Test public void code8And9BuildPaletteSeparatedDrawPlans() {
+        DemoSpriteResourceRegistry registry = paletteRegistry();
+        int[] fg = {8, 9 | 0x100, 8 | 0x200};
+        StageForegroundRenderBridge.BuiltFrame built =
+                StageForegroundRenderBridge.build(stage(3, 1, fg), 0, 0,
+                        CONTEXT, registry, 20);
+        assertEquals(3, built.drawPlanCount());
+        assertEquals(0, built.unsupportedForegroundCells());
+        assertEquals(DemoSpriteAnimatorDrawCommand.Kind.COMPOSITE_FRAME,
+                built.frame().drawPlan(0).kind());
+        assertEquals(DemoSpriteAnimatorDrawCommand.Kind.COMPOSITE_FRAME,
+                built.frame().drawPlan(1).kind());
+        assertEquals(DemoSpriteAnimatorDrawCommand.Kind.COMPOSITE_FRAME,
+                built.frame().drawPlan(2).kind());
+        assertEquals(24, built.frame().drawPlan(1).x());
+        assertEquals(48, built.frame().drawPlan(2).x());
+        assertEquals(6, built.frame().drawPlan(2).composition().frameIndex());
     }
 
     @Test public void missingSpriteSlotFailsBeforePublishingFrame() {
