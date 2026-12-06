@@ -4,6 +4,8 @@ import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimatorDrawPlan;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimatorDrawCommand;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteFrameCompositor;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteModuleImage;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteLoadedResource;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteResourceRegistry;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
