@@ -1,6 +1,5 @@
 package MeongDev.DIRUNA.GloftDIRU.render;
 
-import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteFrameCompositor;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteModuleImage;
 
 import android.graphics.Bitmap;
@@ -78,6 +77,8 @@ public final class AndroidSpriteBitmapCache {
             throw new IllegalArgumentException("a live bitmap is required");
 
         Key key = new Key(image, orientation);
+        Bitmap current = entries.get(key);
+        if (current == bitmap) return true;
         // Replacing an entry must update byte accounting before budget checks.
         removeKey(key);
 
