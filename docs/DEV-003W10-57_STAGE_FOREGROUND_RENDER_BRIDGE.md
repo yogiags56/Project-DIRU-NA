@@ -29,32 +29,29 @@ The source-specific transition-frame combinations are:
 - World 1: stage 8
 - World 2: stages 1, 2, 6 and 7
 
-The renderer first consults texture slots 22/23. If the requested texture is
-absent, its fallback helper `aInt(int)` maps slot 22 to sprite slot 45 with
-palette 0, and slot 23 to sprite slot 45 with palette 1. The code-9 path selects
-slot 22; code 8 selects slot 23. The foreground metadata selects direct frame
-0 when neither flag is set, frame 1 when bit `0x100` is set, or a tick-driven
-frame `1 + ((aSInt >> 2) % 6)` when bit `0x200` is set. The native bridge now
-implements this audited sprite fallback and keeps the two palette variants in
-separate context-scoped resource entries. Direct texture-slot image import is
-still a separate follow-up; no visual asset names are inferred.
+The code-8/9 branch in stage preprocessing marks water/current behavior and
+resource loading; it does not establish a foreground draw command for sprite
+slot 45. The source's generic texture fallback helper maps texture slots 22/23
+to sprite 45, but that helper is used by other draw paths and cannot be assigned
+to foreground codes 8/9 without evidence. Accordingly, codes 8/9 remain
+unsupported as foreground overlays. The base water image is loaded separately
+through `textures[8][0]` from `/0.f` chunk 3 and is drawn as a background layer
+under qualifying player-layer cells. That direct image layer requires its own
+texture-image representation and is not part of this foreground bridge.
 
 ## Implementation
 
 Added `StageForegroundRenderResolver`:
 - consumes the immutable `LegacyStagePreprocessingResult`;
-- emits the six source-backed branch families above, including code 8/9's audited sprite-45 fallback;
+- emits only the five source-backed foreground branch families above;
 - preserves row-major painter order;
 - uses the 24-pixel tile coordinate observed in source;
 - reports empty, unsupported, and suppressed door cells independently;
-- uses the stage simulation tick for the code-8/9 animated fallback frames;
-- resolves code 8 and code 9 through palette variants 1 and 0 respectively;
 - avoids the source's top-row `y-1` access by suppressing that door draw.
 
 Added `StageForegroundRenderBridge`:
 - takes one atomic resource registry snapshot;
-- resolves the required context-scoped sprite slots, with palette variants stored
-  under `<context>:palette:<index>` for the dual-palette sprite-45 fallback;
+- resolves the required context-scoped sprite slots;
 - converts direct frames and animation frames through existing draw-command,
   metadata, compositor and immutable render-frame APIs;
 - caches module-array copies per sprite slot for the duration of one build;
@@ -74,16 +71,17 @@ No retail map or sprite payload is included.
 
 This is a foreground-cell bridge, not the complete stage renderer. It does not yet
 render:
-- direct image import/render for texture overrides at slots 22/23 (the audited
-  sprite-45 fallback is implemented);
+- the base water background image `textures[8][0]` loaded from `/0.f` chunk 3;
+- texture override paths and palette-aware direct texture image import;
 - foreground dynamic/effect branches 3, 6, 15, 16 and other unmapped codes;
 - player/object layer, multi-cell entities, hero, enemies, or moving objects;
 - background runtime metadata as decorative tiles;
 - tile collision, camera following, visibility culling, or gameplay simulation.
 
-The next stage must add direct texture-image override support, complete the remaining
-resource-slot mapping, and add an authorized stage fixture for visual parity before
-any playable-stage claim.
+The next stage must add a distinct immutable texture-image resource and renderer
+for the source-backed water background, complete the remaining resource-slot
+mapping, and add an authorized stage fixture for visual parity before any
+playable-stage claim.
 
 ## Validation
 

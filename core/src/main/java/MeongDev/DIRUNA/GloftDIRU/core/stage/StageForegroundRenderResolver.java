@@ -18,12 +18,12 @@ public final class StageForegroundRenderResolver {
 
     public static final class CellDraw {
         private final int cellX, cellY, pixelX, pixelY;
-        private final int foregroundCode, spriteSlot, frameIndex, animationIndex, paletteIndex;
+        private final int foregroundCode, spriteSlot, frameIndex, animationIndex;
         private final DrawKind kind;
 
         private CellDraw(int cellX, int cellY, int foregroundCode, int spriteSlot,
                 int pixelX, int pixelY, DrawKind kind,
-                int animationIndex, int frameIndex, int paletteIndex) {
+                int animationIndex, int frameIndex) {
             this.cellX = cellX;
             this.cellY = cellY;
             this.foregroundCode = foregroundCode;
@@ -33,7 +33,6 @@ public final class StageForegroundRenderResolver {
             this.kind = kind;
             this.animationIndex = animationIndex;
             this.frameIndex = frameIndex;
-            this.paletteIndex = paletteIndex;
         }
 
         public int cellX() { return cellX; }
@@ -46,8 +45,6 @@ public final class StageForegroundRenderResolver {
         /** Returns -1 for direct frame draws. */
         public int animationIndex() { return animationIndex; }
         public int frameIndex() { return frameIndex; }
-        /** -1 selects the context's default palette resource. */
-        public int paletteIndex() { return paletteIndex; }
     }
 
     public static final class Result {
@@ -76,14 +73,7 @@ public final class StageForegroundRenderResolver {
 
     public static Result resolve(LegacyStagePreprocessingResult preprocessing,
             int worldIndex, int stageIndex) {
-        return resolve(preprocessing, worldIndex, stageIndex, 0L);
-    }
-
-    /** animationClock is the source game tick used by metadata-driven tile animation. */
-    public static Result resolve(LegacyStagePreprocessingResult preprocessing,
-            int worldIndex, int stageIndex, long animationClock) {
-        if (preprocessing == null || worldIndex < 0 || worldIndex > 2
-                || stageIndex < 0 || animationClock < 0) {
+        if (preprocessing == null || worldIndex < 0 || worldIndex > 2 || stageIndex < 0) {
             throw new IllegalArgumentException(
                     "preprocessed stage and valid world/stage indexes are required");
         }
@@ -133,24 +123,6 @@ public final class StageForegroundRenderResolver {
                                 DrawKind.ANIMATION_FRAME, 0, frame));
                         break;
                     }
-                    case 8:
-                    case 9: {
-                        // Original draw path uses texture slots 23/22 and falls
-                        // back to a palette-selected sprite 45 when absent.
-                        int metadata = packed >> 8;
-                        int frame;
-                        if ((metadata & 0x200) != 0) {
-                            frame = 1 + (int) ((animationClock >> 2) % 6L);
-                        } else if ((metadata & 0x100) != 0) {
-                            frame = 1;
-                        } else {
-                            frame = 0;
-                        }
-                        int palette = code == 9 ? 0 : 1;
-                        draws.add(draw(x, y, code, 45,
-                                DrawKind.FRAME, -1, frame, palette));
-                        break;
-                    }
                     case 34:
                     case 37:
                         draws.add(draw(x, y, code, 27,
@@ -174,15 +146,9 @@ public final class StageForegroundRenderResolver {
 
     private static CellDraw draw(int x, int y, int code, int slot,
             DrawKind kind, int animation, int frame) {
-        return draw(x, y, code, slot, kind, animation, frame, -1);
-    }
-
-    private static CellDraw draw(int x, int y, int code, int slot,
-            DrawKind kind, int animation, int frame, int palette) {
         int px = Math.multiplyExact(x, LEGACY_TILE_SIZE);
         int py = Math.multiplyExact(y, LEGACY_TILE_SIZE);
-        return new CellDraw(x, y, code, slot, px, py,
-                kind, animation, frame, palette);
+        return new CellDraw(x, y, code, slot, px, py, kind, animation, frame);
     }
 
     private static int transitionFrame(int worldIndex, int stageIndex) {

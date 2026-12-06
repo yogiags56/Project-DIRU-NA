@@ -58,14 +58,13 @@ public final class StageForegroundRenderBridge {
         }
 
         StageForegroundRenderResolver.Result resolved =
-                StageForegroundRenderResolver.resolve(
-                        preprocessing, worldIndex, stageIndex, simulationTick);
+                StageForegroundRenderResolver.resolve(preprocessing, worldIndex, stageIndex);
         DemoSpriteResourceRegistry.Snapshot snapshot = registry.snapshotState();
         Map<String, DemoSpriteLoadedResource> resources = snapshot.resources();
-        Map<String, DemoSpriteLoadedResource> resourcesByIdentity =
-                new HashMap<String, DemoSpriteLoadedResource>();
-        Map<String, DemoSpriteModuleImage[]> imagesByIdentity =
-                new HashMap<String, DemoSpriteModuleImage[]>();
+        Map<Integer, DemoSpriteLoadedResource> resourcesBySlot =
+                new HashMap<Integer, DemoSpriteLoadedResource>();
+        Map<Integer, DemoSpriteModuleImage[]> imagesBySlot =
+                new HashMap<Integer, DemoSpriteModuleImage[]>();
 
         List<DemoSpriteAnimatorDrawPlan> plans =
                 new ArrayList<DemoSpriteAnimatorDrawPlan>(resolved.drawCount());
@@ -73,19 +72,11 @@ public final class StageForegroundRenderBridge {
 
         for (StageForegroundRenderResolver.CellDraw cell : resolved.draws()) {
             int slot = cell.spriteSlot();
-            int paletteIndex = cell.paletteIndex();
-            String resourceContextForCell = paletteIndex < 0
-                    ? resourceContext : resourceContext + ":palette:" + paletteIndex;
-            String identity = resourceContextForCell + "#" + slot;
-            DemoSpriteLoadedResource resource = resourcesByIdentity.get(identity);
+            DemoSpriteLoadedResource resource = resourcesBySlot.get(slot);
             if (resource == null) {
-                resource = findResource(resources, resourceContextForCell, slot);
-                if (paletteIndex >= 0 && resource.selectedPaletteIndex() != paletteIndex) {
-                    throw new DemoParseException(DemoParseException.Code.INVALID_ARGUMENT,
-                            paletteIndex, "sprite resource palette does not match stage draw request");
-                }
-                resourcesByIdentity.put(identity, resource);
-                imagesByIdentity.put(identity, resource.copyModuleImages());
+                resource = findResource(resources, resourceContext, slot);
+                resourcesBySlot.put(slot, resource);
+                imagesBySlot.put(slot, resource.copyModuleImages());
             }
 
             DemoSpriteAnimatorTransform.WorldPosition position =
@@ -103,7 +94,7 @@ public final class StageForegroundRenderBridge {
             }
 
             plans.add(DemoSpriteAnimatorDrawPlan.resolve(
-                    command, resource.metadata(), imagesByIdentity.get(identity)));
+                    command, resource.metadata(), imagesBySlot.get(slot)));
         }
 
         return new BuiltFrame(
