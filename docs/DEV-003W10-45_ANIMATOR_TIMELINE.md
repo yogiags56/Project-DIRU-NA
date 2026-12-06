@@ -8,31 +8,27 @@ Directly inspected methods: `setAnimation(int)`, `tick()`, and `animationEnded()
 
 ## Source behavior reproduced
 
-- Java-zero-initialized animator fields begin with animation index 0, frame 0, elapsed tick 0, and frame offsets 0.
-- `setAnimation` resets frame, timer and stored offsets only when the requested animation index differs from the current index.
-- `tick` is a no-op when the sprite is absent or the current time is negative.
-- A frame duration of zero does not advance.
-- For positive duration, elapsed time increments by one; when the incremented time reaches the duration, time resets to zero and the next frame is selected.
+- Java-zero-initialized fields begin with animation index 0, frame 0, `crtTime=0`, and frame offsets 0.
+- `setAnimation` accepts the requested integer and resets frame, timer and stored offsets only when the index differs.
+- `tick` is a no-op when the sprite is absent or `crtTime < 0`.
+- Duration zero does not advance.
+- For positive duration, time increments by one; when the incremented time reaches duration, time resets and the next frame is selected.
 - Advancing beyond the final frame wraps to frame zero and clears stored frame offsets.
 - `animationEnded` is true only on the final frame's final tick; a zero-duration final frame is considered ended.
 
 ## Implementation
 
-Added `DemoSpriteAnimatorTimeline`, an immutable pure-Java model. Each `tick` call represents one source simulation update, not an Android display callback. It reads duration and frame-count data from the bounded `DemoSpriteMetadataReader`.
+Added immutable pure-Java `DemoSpriteAnimatorTimeline`. Each `tick` represents one source simulation update, not an Android display callback. It reads duration and frame-count data from `DemoSpriteMetadataReader`.
 
-The timeline also exposes `withFrameOffsets` to retain the animator's stored offset fields while leaving their position application to `DemoSpriteAnimatorTransform`.
+The state exposes `withCrtTime` to represent the negative static-draw sentinel used by the original draw routing. `withFrameOffsets` preserves the source animator's stored offset fields; position application remains in `DemoSpriteAnimatorTransform`.
 
 ## Tests
 
-Added synthetic metadata tests for initial fields, conditional animation reset, exact duration boundary, zero-duration hold, absent sprite no-op, loop/reset behavior, animation-ended semantics, and invalid metadata/index handling.
-
-## Compatibility note
-
-The source's negative `crtTime` is also used by draw routing to select static module/frame rendering. This timeline API models non-negative animation time only; it does not provide a public constructor for the negative static-render sentinel. Static draw routing remains owned by `DemoSpriteAnimatorDrawCommand`. The source constructor's position/parent argument discrepancy remains separately documented in W10.43N.
+Synthetic metadata tests cover zero-initialized fields, conditional animation reset, exact duration boundary, zero-duration hold, absent-sprite and negative-time no-ops, loop/reset behavior, final-tick completion, zero-duration completion, and invalid metadata/index handling.
 
 ## Non-goals
 
-No Android frame scheduler, wall-clock timing, interpolation, rendering, asset decoding, animation-state selection, or parent graph is introduced. Callers must invoke `tick` at the source simulation cadence and must not tie it to display refresh rate.
+No Android frame scheduler, wall-clock timing, interpolation, rendering, asset decoding, animation-state selection, or parent graph. Callers must tick at the source simulation cadence, independent of display refresh rate.
 
 ## Validation gate
 
