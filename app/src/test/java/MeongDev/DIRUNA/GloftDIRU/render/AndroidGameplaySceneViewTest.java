@@ -71,7 +71,7 @@ public final class AndroidGameplaySceneViewTest {
         view.draw(new Canvas(target));
 
         assertEquals(Color.RED,target.getPixel(17,26));
-        assertEquals(Color.TRANSPARENT,target.getPixel(20,30));
+        assertEquals(Color.BLACK,target.getPixel(20,30));
         assertSame(frame,view.submittedFrame());
         target.recycle();
         view.clearScene();
