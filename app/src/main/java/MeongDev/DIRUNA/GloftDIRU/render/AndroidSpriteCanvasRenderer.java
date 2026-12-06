@@ -11,6 +11,10 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
 
 /**
  * Android Canvas backend for renderer-neutral DIRU-NA sprite draw plans.
@@ -100,6 +104,30 @@ public final class AndroidSpriteCanvasRenderer {
     public void clear() { bitmapCache.clear(); }
 
     public void release(DemoSpriteModuleImage image) { bitmapCache.remove(image); }
+
+    /**
+     * Prunes cached bitmaps that are no longer reachable from the current
+     * registry snapshot. Call between frames on the render thread.
+     *
+     * @return number of cached bitmap orientations removed
+     */
+    public int reconcileResources(DemoSpriteResourceRegistry.Snapshot snapshot) {
+        if (snapshot == null)
+            throw new IllegalArgumentException("resource registry snapshot is required");
+        Set<DemoSpriteModuleImage> liveImages =
+                Collections.newSetFromMap(
+                        new IdentityHashMap<DemoSpriteModuleImage, Boolean>());
+        for (DemoSpriteLoadedResource resource : snapshot.resources().values()) {
+            for (int i = 0; i < resource.moduleCount(); i++)
+                liveImages.add(resource.moduleImage(i));
+        }
+        return bitmapCache.retainOnly(liveImages);
+    }
+
+    /** Evict cached orientations to a temporary memory target. */
+    public int trimToBytes(long targetBytes) {
+        return bitmapCache.trimToBytes(targetBytes);
+    }
 
     public int cachedBitmapCount() { return bitmapCache.entryCount(); }
     public long cachedBitmapBytes() { return bitmapCache.cachedBytes(); }
