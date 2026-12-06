@@ -8,23 +8,35 @@ public final class DemoSpriteLoadedResource {
     private final DemoSpriteResourceBinding binding;
     private final DemoSpriteMetadataReader metadata;
     private final DemoSpritePaletteReader palette;
+    private final int selectedPaletteIndex;
     private final DemoSpriteModuleImage[] moduleImages;
 
     private DemoSpriteLoadedResource(DemoSpriteResourceBinding binding,
             DemoSpriteMetadataReader metadata, DemoSpritePaletteReader palette,
-            DemoSpriteModuleImage[] moduleImages) {
+            int selectedPaletteIndex, DemoSpriteModuleImage[] moduleImages) {
         this.binding = binding;
         this.metadata = metadata;
         this.palette = palette;
+        this.selectedPaletteIndex = selectedPaletteIndex;
         this.moduleImages = moduleImages.clone();
+    }
+
+    /** Compatibility factory: selects palette zero when a palette is available. */
+    public static DemoSpriteLoadedResource of(DemoSpriteResourceBinding binding,
+            DemoSpriteMetadataReader metadata, DemoSpritePaletteReader palette,
+            DemoSpriteModuleImage[] moduleImages) {
+        return of(binding, metadata, palette, 0, moduleImages);
     }
 
     public static DemoSpriteLoadedResource of(DemoSpriteResourceBinding binding,
             DemoSpriteMetadataReader metadata, DemoSpritePaletteReader palette,
-            DemoSpriteModuleImage[] moduleImages) {
+            int selectedPaletteIndex, DemoSpriteModuleImage[] moduleImages) {
         if (binding == null || metadata == null || palette == null || moduleImages == null)
             throw new DemoParseException(DemoParseException.Code.INVALID_ARGUMENT, 0,
                     "binding, metadata, palette and module images are required");
+        if (selectedPaletteIndex < 0 || selectedPaletteIndex >= palette.paletteCount())
+            throw new DemoParseException(DemoParseException.Code.INVALID_ARGUMENT,
+                    selectedPaletteIndex, "selected palette is outside the parsed palette table");
         if (moduleImages.length != metadata.moduleCount())
             throw new DemoParseException(DemoParseException.Code.INVALID_COUNT, 0,
                     "decoded module image count must match sprite metadata");
@@ -38,12 +50,14 @@ public final class DemoSpriteLoadedResource {
                 throw new DemoParseException(DemoParseException.Code.INVALID_ARGUMENT, i,
                         "decoded module dimensions differ from metadata");
         }
-        return new DemoSpriteLoadedResource(binding, metadata, palette, moduleImages);
+        return new DemoSpriteLoadedResource(binding, metadata, palette,
+                selectedPaletteIndex, moduleImages);
     }
 
     public DemoSpriteResourceBinding binding() { return binding; }
     public DemoSpriteMetadataReader metadata() { return metadata; }
     public DemoSpritePaletteReader palette() { return palette; }
+    public int selectedPaletteIndex() { return selectedPaletteIndex; }
     public int moduleCount() { return moduleImages.length; }
 
     public DemoSpriteModuleImage moduleImage(int index) {
