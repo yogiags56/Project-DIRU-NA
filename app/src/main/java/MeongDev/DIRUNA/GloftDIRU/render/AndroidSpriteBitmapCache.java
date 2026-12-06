@@ -78,8 +78,8 @@ public final class AndroidSpriteBitmapCache {
             throw new IllegalArgumentException("a live bitmap is required");
 
         Key key = new Key(image, orientation);
-        Bitmap previous = entries.remove(key);
-        if (previous != null) recycleOwned(previous);
+        // Replacing an entry must update byte accounting before budget checks.
+        removeKey(key);
 
         long bytes = allocationBytes(bitmap);
         if (bytes > maxBytes) return false;
