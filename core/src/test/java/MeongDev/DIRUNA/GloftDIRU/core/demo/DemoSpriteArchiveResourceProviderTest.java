@@ -83,8 +83,9 @@ public final class DemoSpriteArchiveResourceProviderTest {
     @Test public void malformedPayloadDoesNotPublishPartialResource() {
         Source source=new Source();
         DemoSpriteResourceRegistry registry=new DemoSpriteResourceRegistry();
-        source.bytes[0]=0;
-        source.bytes[1]=0;
+        // The six-byte sprite signature precedes the little-endian module count.
+        source.bytes[6]=0;
+        source.bytes[7]=0;
         try {
             DemoSpriteArchiveResourceProvider.load(binding(45),source,registry,0);
             fail("zero-module sprite must fail");
