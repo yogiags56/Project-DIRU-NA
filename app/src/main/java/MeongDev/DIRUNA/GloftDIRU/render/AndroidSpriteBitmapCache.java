@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Bounded, access-ordered Android bitmap cache.
@@ -79,11 +80,12 @@ public final class AndroidSpriteBitmapCache {
         Key key = new Key(image, orientation);
         Bitmap current = entries.get(key);
         if (current == bitmap) return true;
-        // Replacing an entry must update byte accounting before budget checks.
-        removeKey(key);
 
         long bytes = allocationBytes(bitmap);
+        // An oversized replacement must not evict a valid cached predecessor.
         if (bytes > maxBytes) return false;
+        // Replacing an entry must update byte accounting before budget checks.
+        removeKey(key);
 
         while (cachedBytes > maxBytes - bytes) evictLeastRecentlyUsed();
 
@@ -106,6 +108,48 @@ public final class AndroidSpriteBitmapCache {
             }
         }
         normalizeBytes();
+    }
+
+    /**
+     * Removes entries whose module images are absent from the live resource set.
+     * The supplied set should use identity semantics.
+     *
+     * @return number of bitmap entries removed
+     */
+    public int retainOnly(Set<DemoSpriteModuleImage> liveImages) {
+        if (liveImages == null)
+            throw new IllegalArgumentException("live image set is required");
+        int removed = 0;
+        Iterator<Map.Entry<Key, Bitmap>> iterator = entries.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<Key, Bitmap> entry = iterator.next();
+            if (!liveImages.contains(entry.getKey().image)) {
+                Bitmap bitmap = entry.getValue();
+                cachedBytes -= allocationBytes(bitmap);
+                iterator.remove();
+                recycleOwned(bitmap);
+                removed++;
+            }
+        }
+        normalizeBytes();
+        return removed;
+    }
+
+    /**
+     * Evicts least-recently-used entries until the cache is at or below target.
+     * A lower target may be used temporarily after Android memory pressure.
+     *
+     * @return number of bitmap entries evicted
+     */
+    public int trimToBytes(long targetBytes) {
+        if (targetBytes < 0 || targetBytes > maxBytes)
+            throw new IllegalArgumentException("target must be between zero and cache budget");
+        int removed = 0;
+        while (cachedBytes > targetBytes && !entries.isEmpty()) {
+            evictLeastRecentlyUsed();
+            removed++;
+        }
+        return removed;
     }
 
     /** Recycle all cached bitmaps and reset accounting. Safe to call repeatedly. */
