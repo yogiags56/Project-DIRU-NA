@@ -12,15 +12,13 @@ public final class HeroAnimationSessionTest {
     private static DemoSpriteMetadataReader metadata(){
         ByteArrayOutputStream o=new ByteArrayOutputStream();
         for(int i=0;i<6;i++)u8(o,0);
-        u16(o,0);u16(o,0);u16(o,2);
-        for(int i=0;i<2;i++){u8(o,0);u8(o,0);u16(o,0);}
-        for(int i=0;i<2;i++){u8(o,0);u8(o,0);u8(o,0);u8(o,0);}
-        u16(o,2);
-        u8(o,0);u8(o,2);u8(o,0);u8(o,0);u8(o,0);
-        u8(o,1);u8(o,2);u8(o,0);u8(o,0);u8(o,0);
-        u16(o,2);
-        u8(o,1);u8(o,0);u16(o,0);
-        u8(o,1);u8(o,1);u16(o,1);
+        u16(o,0);u16(o,0);u16(o,36);
+        for(int i=0;i<36;i++){u8(o,0);u8(o,0);u16(o,0);}
+        for(int i=0;i<36;i++){u8(o,0);u8(o,0);u8(o,0);u8(o,0);}
+        u16(o,36);
+        for(int i=0;i<36;i++){u8(o,i);u8(o,2);u8(o,0);u8(o,0);u8(o,0);}
+        u16(o,36);
+        for(int i=0;i<36;i++){u8(o,1);u8(o,i);u16(o,i);}
         return DemoSpriteMetadataReader.parse(o.toByteArray());
     }
 
