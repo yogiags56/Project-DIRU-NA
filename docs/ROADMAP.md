@@ -999,3 +999,12 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - Workflow now has a concurrency group keyed by pull-request head ref or branch name, with `cancel-in-progress: true`, to avoid duplicate push/PR builds downloading the same dependency graph simultaneously.
 - Gradle invocations are limited to two workers to reduce concurrent dependency pressure.
 - Runs #1378/#1379 are the first verification of this mitigation. Do not classify them as passing until completed.
+
+## W10.66 — Hero scene draw-plan integration
+
+- Added `HeroSceneDrawPlanFactory` to join `GameplayRenderSnapshot`, `HeroAnimationSession.Snapshot`, decoded `DemoSpriteResource`, and `DemoSpriteAnimatorFrameResolver`.
+- The factory derives ordinary movement pixel projection from `PlayerMotionState` and the existing 18 -> 12 -> 6 -> 0 progress clock.
+- Stage origin and tile width/height are explicit inputs. No retail tile size, map origin, or stage-specific coordinates are guessed.
+- Hierarchy offsets and animation-frame composition remain delegated to the existing resolver.
+- Added tests for stationary placement, right/up interpolation, hierarchy offsets, and invalid inputs.
+- W10.66 is implementation-present but not complete until CI passes. This is a renderer-neutral draw plan; it is not yet proof of a live Android gameplay session or visual parity.
