@@ -990,3 +990,12 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - The Android workflow now uploads those two report directories with `if: always()` immediately after `:core:test`, so subsequent failures retain actionable diagnostics.
 - Runs #1364/#1367 also had a separate dependency/infrastructure failure class. Keep those distinct from assertion failures.
 - Run #1374 produced retained JUnit XML for 864 tests: 864 passed, 0 failures, 0 errors, 0 skipped. The W10.63 selector (8 tests), W10.65 session (6 tests), and W10.64 hero manifest (5 tests) all passed. The earlier #1368/#1369 failures are not reproduced on this newer commit; their original exact failing test names remain unavailable because those runs predated report retention.
+
+## CI retry diagnosis — runs #1376/#1377
+
+- Both runs failed during dependency resolution, not during compilation or assertions.
+- #1376 was blocked while downloading `org.robolectric:nativeruntime-dist-compat:1.0.16` from Maven Central (HTTP 429).
+- #1377 was blocked while resolving Android Gradle Plugin transitive dependencies, including `org.bouncycastle:bc-jdk18on-bom:1.80.2`, also due to Maven Central HTTP 429.
+- Workflow now has a concurrency group keyed by pull-request head ref or branch name, with `cancel-in-progress: true`, to avoid duplicate push/PR builds downloading the same dependency graph simultaneously.
+- Gradle invocations are limited to two workers to reduce concurrent dependency pressure.
+- Runs #1378/#1379 are the first verification of this mitigation. Do not classify them as passing until completed.
