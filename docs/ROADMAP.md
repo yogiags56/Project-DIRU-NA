@@ -965,8 +965,8 @@ The following W10 milestones track native rendering integration. A milestone is 
 | W10.60 | Android texture bitmap cache and Canvas renderer | Implemented — unit/Robolectric coverage |
 | W10.61 | Texture resource-to-scene bridge | Implemented — CI passed; PR #3 open |
 | W10.62 | Angkor /0.f chunk 3, palette 0, first image, texture slot 8 manifest and bridge | Implemented — CI passed |
-| W10.63 | Pure hero animation selector from AUDIT-008 | Implemented — CI validation pending |
-| W10.64 | Hero resource loading and animator-slot lifecycle integration | Planned |
+| W10.63 | Pure hero animation selector from AUDIT-008 | Implemented — one test expectation corrected; latest CI pending |
+| W10.64 | Hero resource loading and animator-slot lifecycle integration | In progress — /o.f chunk 0, slot 0 and save-byte palette binding implemented; CI pending |
 | W10.65 | Hero draw-plan construction from verified runtime position and animator timeline | Planned |
 | W10.66 | Player/background/foreground painter-order integration tests | Planned |
 | W10.67 | Stage camera and viewport integration validation | Planned |
