@@ -30,6 +30,28 @@ public final class DemoTextureSceneBridgeTest {
         assertEquals(48, plan.y());
     }
 
+    @Test public void loadsAngkorBaseWaterThroughAuditedManifest() {
+        final byte[] payload = new byte[0];
+        final class MissingSource implements DemoTextureArchiveResourceProvider.ResourceFileSource {
+            String requested;
+            @Override public byte[] readResourceFile(String path) {
+                requested = path;
+                return null;
+            }
+        }
+        MissingSource source = new MissingSource();
+        DemoTextureResourceRegistry registry = new DemoTextureResourceRegistry();
+        DemoTextureSceneBridge bridge = new DemoTextureSceneBridge(registry, source);
+        try {
+            bridge.loadAngkorBaseWaterPlan("world:angkor", 0, 0);
+            fail("missing retail archive must not produce a scene plan");
+        } catch (DemoParseException expected) {
+            assertEquals(DemoParseException.Code.MISSING_ID, expected.code());
+        }
+        assertEquals("/0.f", source.requested);
+        assertEquals(0, registry.size());
+    }
+
     @Test public void sameTextureSlotRemainsIsolatedBetweenStageContexts() {
         DemoTextureResourceRegistry registry = new DemoTextureResourceRegistry();
         DemoTextureImage angkor = image("world:angkor", 8, 0xFF111111);
