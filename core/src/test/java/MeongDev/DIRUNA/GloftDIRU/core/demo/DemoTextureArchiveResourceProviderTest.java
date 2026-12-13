@@ -134,7 +134,7 @@ public final class DemoTextureArchiveResourceProviderTest {
         registry.install(a); registry.install(b);
         assertSame(a, registry.require("world:a", 8));
         assertSame(b, registry.require("world:b", 8));
-        assertEquals(2, registry.releaseContext("world:a"));
+        assertEquals(1, registry.releaseContext("world:a"));
         assertEquals(1, registry.size());
         assertSame(b, registry.require("world:b", 8));
     }
