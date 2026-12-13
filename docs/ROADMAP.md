@@ -982,3 +982,11 @@ The following W10 milestones track native rendering integration. A milestone is 
 ### Branch and pull-request policy
 
 Continue the active work on dev-003w10-61-texture-scene-integration and existing PR #3. Do not create a branch or pull request for each W10 milestone. Do not merge PR #3 without explicit user authorization.
+
+## CI failure remediation — W10.63/W10.65
+
+- Runs #1368 and #1369 completed with `:core:test` failures. They were not Maven Central HTTP 429 failures; Gradle reports failing tests.
+- The workflow did not preserve `core/build/reports/tests/test` or `core/build/test-results/test` on failure, so the exact failing test names were not available from the retained job log/artifacts.
+- The Android workflow now uploads those two report directories with `if: always()` immediately after `:core:test`, so subsequent failures retain actionable diagnostics.
+- Runs #1364/#1367 also had a separate dependency/infrastructure failure class. Keep those distinct from assertion failures.
+- Do not mark W10.63/W10.65 complete until the next run is green and the report confirms the test suite.
