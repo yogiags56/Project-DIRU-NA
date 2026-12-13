@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# A branch push and its pull_request synchronize event share the same head ref.
+# Serialize them to avoid duplicate Gradle dependency downloads and Maven 429s.
+concurrency:
+  group: android-verify-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     name: Core JVM tests and Android debug build
@@ -36,7 +42,7 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Run core JVM tests
-        run: ./gradlew --no-daemon --stacktrace :core:test
+        run: ./gradlew --no-daemon --max-workers=2 --stacktrace :core:test
 
       - name: Upload core JVM test diagnostics
         if: always()
@@ -50,10 +56,10 @@ jobs:
           retention-days: 7
 
       - name: Run Android storage unit tests
-        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
+        run: ./gradlew --no-daemon --max-workers=2 --stacktrace :app:testDebugUnitTest
 
       - name: Assemble Android debug APK
-        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
+        run: ./gradlew --no-daemon --max-workers=2 --stacktrace :app:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
