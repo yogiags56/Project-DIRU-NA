@@ -2,9 +2,9 @@ name: Android Build and Core Tests
 
 on:
   push:
-    branches: [main, dev-003cr-snapshot-provider-boundary]
+    branches: [main, dev-003cr-snapshot-provider-boundary, dev-003w10-59-texture-resource-loader]
   pull_request:
-    branches: [main]
+    branches: [main, dev-003cr-snapshot-provider-boundary]
 
 permissions:
   contents: read
