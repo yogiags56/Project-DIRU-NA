@@ -41,7 +41,7 @@ public final class HeroAnimationSelectorTest {
 
     @Test public void specialEnvironmentBranchPrecedesBelowTileMapping() {
         HeroAnimationSelector.Result result = HeroAnimationSelector.resolve(
-                new HeroAnimationSelector.Inputs(14, 0, 2, true, true));
+                new HeroAnimationSelector.Inputs(1, 0, 2, true, true));
         assertEquals(37, result.selectedAnimation());
     }
 
