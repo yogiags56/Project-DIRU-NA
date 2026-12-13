@@ -1,0 +1,78 @@
+package MeongDev.DIRUNA.GloftDIRU.core.movement;
+
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimationTimeline;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteMetadataReader;
+import org.junit.Test;
+import java.io.ByteArrayOutputStream;
+import static org.junit.Assert.*;
+
+public final class HeroAnimationSessionTest {
+    private static void u8(ByteArrayOutputStream o,int v){o.write(v&255);}
+    private static void u16(ByteArrayOutputStream o,int v){u8(o,v);u8(o,v>>>8);}
+    private static DemoSpriteMetadataReader metadata(){
+        ByteArrayOutputStream o=new ByteArrayOutputStream();
+        for(int i=0;i<6;i++)u8(o,0);
+        u16(o,0);u16(o,0);u16(o,2);
+        for(int i=0;i<2;i++){u8(o,0);u8(o,0);u16(o,0);}
+        for(int i=0;i<2;i++){u8(o,0);u8(o,0);u8(o,0);u8(o,0);}
+        u16(o,2);
+        u8(o,0);u8(o,2);u8(o,0);u8(o,0);u8(o,0);
+        u8(o,1);u8(o,2);u8(o,0);u8(o,0);u8(o,0);
+        u16(o,2);
+        u8(o,1);u8(o,0);u16(o,0);
+        u8(o,1);u8(o,1);u16(o,1);
+        return DemoSpriteMetadataReader.parse(o.toByteArray());
+    }
+
+    @Test public void selectorResultChangesTimelineAndRestartsFrameClock(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.tick();
+        assertEquals(1,session.snapshot().animation().frameTime());
+        HeroAnimationSession.Snapshot selected=session.select(1,0,false,false);
+        assertEquals(1,selected.selectedAnimation());
+        assertEquals(1,selected.animation().animationIndex());
+        assertEquals(0,selected.animation().frameIndex());
+        assertEquals(0,selected.animation().frameTime());
+        assertEquals(70,selected.changeTimer());
+    }
+
+    @Test public void selectingSameAnimationPreservesTimelineState(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        HeroAnimationSession.Snapshot before=session.tick();
+        HeroAnimationSession.Snapshot after=session.select(0,0,false,false);
+        assertSame(before.animation(),after.animation());
+        assertEquals(0,after.changeTimer());
+    }
+
+    @Test public void selectorSentinelRequestsAuxiliaryWithoutChangingHeroTimeline(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        HeroAnimationSession.Snapshot before=session.tick();
+        HeroAnimationSession.Snapshot after=session.select(1000,0,false,false);
+        assertSame(before.animation(),after.animation());
+        assertTrue(after.auxiliaryAnimatorRequested());
+        assertEquals(0x4000,after.flagsToSet());
+        assertEquals(0,after.animation().animationIndex());
+    }
+
+    @Test public void environmentOverrideIsAppliedBeforeTimelineSelection(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        HeroAnimationSession.Snapshot after=session.select(1,0,true,false);
+        assertEquals(35,after.selectedAnimation());
+        assertEquals(35,after.animation().animationIndex());
+    }
+
+    @Test public void restoreReplacesTimelineAndClearsAuxiliaryRequest(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.select(1000,0,false,false);
+        HeroAnimationSession.Snapshot restored=session.restore(1,0,-1);
+        assertEquals(1,restored.animation().animationIndex());
+        assertEquals(-1,restored.animation().frameTime());
+        assertFalse(restored.auxiliaryAnimatorRequested());
+        assertEquals(0,restored.flagsToSet());
+    }
+
+    @Test public void rejectsNullMetadata(){
+        try { new HeroAnimationSession(null,0); fail("metadata required"); }
+        catch(IllegalArgumentException expected) { }
+    }
+}
