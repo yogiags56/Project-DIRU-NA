@@ -953,3 +953,32 @@ Do not mark the workflow green until all required steps finish successfully.
 - [ ] Verify the corrected current head with Core JVM tests, Android storage tests, and APK assembly
 
 **CI status:** Workflow #725 failed on a test expectation only. The implementation's ring-buffer wrap rule matches the source; the test assertion was wrong. Do not mark the new head green until its own CI completes.
+
+## DIRU-NA-DEV-003 — Rendering and runtime integration milestones
+
+The following W10 milestones track native rendering integration. A milestone is complete only when implementation and stated tests are present; source audit, CI success, retail-asset validation, and physical-device validation are separate evidence levels.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| W10.58 | Audit texture image resource boundary and legacy source usage | Complete — static source audit |
+| W10.59 | Context-scoped texture registry and archive resource provider | Complete — CI passed, merged |
+| W10.60 | Android texture bitmap cache and Canvas renderer | Implemented — unit/Robolectric coverage |
+| W10.61 | Texture resource-to-scene bridge | Implemented — CI passed; PR #3 open |
+| W10.62 | Angkor /0.f chunk 3, palette 0, first image, texture slot 8 manifest and bridge | Implemented — CI passed |
+| W10.63 | Pure hero animation selector from AUDIT-008 | Implemented — CI validation pending |
+| W10.64 | Hero resource loading and animator-slot lifecycle integration | Planned |
+| W10.65 | Hero draw-plan construction from verified runtime position and animator timeline | Planned |
+| W10.66 | Player/background/foreground painter-order integration tests | Planned |
+| W10.67 | Stage camera and viewport integration validation | Planned |
+
+### Current evidence boundaries
+
+- Hero source audit identifies /o.f chunk 0, hero animator slot 0, and palette selection iByteArr[8] - 4. Optional /o.f chunk 1 is a separate auxiliary animator in slot 3.
+- The hero selector is a pure reconstruction of the observed gVoid(int) numeric override table. Animation IDs remain opaque; no semantic names or visual matches are inferred.
+- The Android scene host already paints texture plans before foreground sprite plans and applies camera/viewport transforms. It does not yet receive a verified hero draw plan from the gameplay session.
+- The Angkor texture manifest records resource provenance only. It does not establish stage-specific placement coordinates, qualifying player-layer cells, or full repeated 264x264 composition.
+- CI success does not prove retail asset availability or visual parity on a physical device. Those require separate lawful fixtures and runtime checks.
+
+### Branch and pull-request policy
+
+Continue the active work on dev-003w10-61-texture-scene-integration and existing PR #3. Do not create a branch or pull request for each W10 milestone. Do not merge PR #3 without explicit user authorization.
