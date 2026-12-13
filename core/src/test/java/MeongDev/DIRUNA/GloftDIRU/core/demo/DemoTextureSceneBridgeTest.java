@@ -31,7 +31,6 @@ public final class DemoTextureSceneBridgeTest {
     }
 
     @Test public void loadsAngkorBaseWaterThroughAuditedManifest() {
-        final byte[] payload = new byte[0];
         final class MissingSource implements DemoTextureArchiveResourceProvider.ResourceFileSource {
             String requested;
             @Override public byte[] readResourceFile(String path) {
