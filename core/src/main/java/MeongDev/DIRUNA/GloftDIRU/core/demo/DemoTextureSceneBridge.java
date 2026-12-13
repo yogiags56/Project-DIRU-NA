@@ -26,6 +26,15 @@ public final class DemoTextureSceneBridge {
         return DemoTextureDrawPlan.at(image, x, y);
     }
 
+    /**
+     * Loads the source-audited Angkor base-water texture and creates its scene
+     * layer. Coordinates are supplied by the stage layout caller; this method
+     * deliberately does not guess world placement.
+     */
+    public DemoTextureDrawPlan loadAngkorBaseWaterPlan(String contextId, int x, int y) {
+        return loadPlan(DemoStageTextureResourceManifest.angkorBaseWater(contextId), x, y);
+    }
+
     /** Builds a plan from an already-loaded texture in the requested stage context. */
     public DemoTextureDrawPlan plan(String contextId, int textureSlot, int x, int y) {
         return DemoTextureDrawPlan.at(registry.require(contextId, textureSlot), x, y);
