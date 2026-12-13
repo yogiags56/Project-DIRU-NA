@@ -989,4 +989,4 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - The workflow did not preserve `core/build/reports/tests/test` or `core/build/test-results/test` on failure, so the exact failing test names were not available from the retained job log/artifacts.
 - The Android workflow now uploads those two report directories with `if: always()` immediately after `:core:test`, so subsequent failures retain actionable diagnostics.
 - Runs #1364/#1367 also had a separate dependency/infrastructure failure class. Keep those distinct from assertion failures.
-- Do not mark W10.63/W10.65 complete until the next run is green and the report confirms the test suite.
+- Run #1374 produced retained JUnit XML for 864 tests: 864 passed, 0 failures, 0 errors, 0 skipped. The W10.63 selector (8 tests), W10.65 session (6 tests), and W10.64 hero manifest (5 tests) all passed. The earlier #1368/#1369 failures are not reproduced on this newer commit; their original exact failing test names remain unavailable because those runs predated report retention.
