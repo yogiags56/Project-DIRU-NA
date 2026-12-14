@@ -969,8 +969,8 @@ The following W10 milestones track native rendering integration. A milestone is 
 | W10.64 | Hero resource loading and animator-slot lifecycle integration | Implemented — CI passed |
 | W10.65 | Hero animation session and timeline lifecycle | Implemented — CI passed |
 | W10.66 | Hero scene draw-plan integration from gameplay snapshot and animation session | Implemented — 5 focused tests and full 869-test core suite passed in #1392 |
-| W10.67 | Camera/viewport touch-coordinate integration audit | In progress — fixed visible-viewport hit classification with camera offsets; new Robolectric regression test awaiting CI |
-| W10.68 | First integrated gameplay scene and painter-order validation | Planned |
+| W10.67 | Camera/viewport touch-coordinate integration audit | Implemented — camera-offset touch regression included in Android unit tests; CI #1395 passed |
+| W10.68 | First integrated gameplay scene frame factory and painter-order composition | Implemented — CI #1396 pending |
 | W10.69 | Stage transition and resource lifecycle validation | Planned |
 
 ### Current evidence boundaries
@@ -1027,3 +1027,20 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [x] Changed hit classification to test viewport-local coordinates before adding camera translation; event coordinates remain world-space for gameplay input.
 - [x] Added Robolectric regression test for a nonzero camera offset.
 - [ ] Validate the W10.67 correction with the current PR workflow before marking this milestone complete.
+
+
+### W10.67 verification — GitHub Actions #1395
+
+- [x] Core JVM tests: 869 passed, 0 failures, 0 skipped.
+- [x] Android unit tests passed, including `cameraOffsetDoesNotMakeVisibleViewportTouchAnOutsideTouch`.
+- [x] Debug APK assembled and uploaded.
+- [x] Confirmed this validates viewport hit classification and camera translation as separate coordinate spaces; it does not validate retail camera-follow behavior.
+
+### W10.68 — Android gameplay scene frame factory
+
+- Added `AndroidGameplaySceneFrameFactory` to publish one `GameplayRenderSnapshot` as an immutable `AndroidGameplaySceneFrame`.
+- Supports a resolved hero plan or resolves it directly through `HeroSceneDrawPlanFactory` using the supplied animation snapshot and decoded hero resource.
+- Defines painter order as texture layers (rendered by the scene host first), world sprites behind hero, hero, then foreground sprites.
+- Snapshots mutable input list structures and rejects null plans / invalid scene inputs.
+- Added tests for tick/camera preservation, painter order, defensive list snapshot, and invalid inputs.
+- [ ] CI verification for W10.68 source and tests is pending; this is scene-frame composition, not yet a production stage/game-session owner or retail-asset proof.
