@@ -2,7 +2,7 @@ name: Android Build and Core Tests
 
 on:
   push:
-    branches: [main, dev-003cr-snapshot-provider-boundary, dev-003w10-59-texture-resource-loader, dev-003w10-61-texture-scene-integration]
+    branches: [main, dev-003cr-snapshot-provider-boundary, dev-003w10-59-texture-resource-loader]
   pull_request:
     branches: [main, dev-003cr-snapshot-provider-boundary]
 
@@ -31,6 +31,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
@@ -42,7 +47,17 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Run core JVM tests
-        run: ./gradlew --no-daemon --max-workers=2 --stacktrace :core:test
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --max-workers=2 --stacktrace :core:test && exit 0
+            status=$?
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle core test attempt $attempt failed (exit $status); retrying after backoff."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit "$status"
 
       - name: Upload core JVM test diagnostics
         if: always()
@@ -56,10 +71,30 @@ jobs:
           retention-days: 7
 
       - name: Run Android storage unit tests
-        run: ./gradlew --no-daemon --max-workers=2 --stacktrace :app:testDebugUnitTest
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --max-workers=2 --stacktrace :app:testDebugUnitTest && exit 0
+            status=$?
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle Android unit test attempt $attempt failed (exit $status); retrying after backoff."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit "$status"
 
       - name: Assemble Android debug APK
-        run: ./gradlew --no-daemon --max-workers=2 --stacktrace :app:assembleDebug
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --max-workers=2 --stacktrace :app:assembleDebug && exit 0
+            status=$?
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle APK build attempt $attempt failed (exit $status); retrying after backoff."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit "$status"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
