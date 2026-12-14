@@ -63,9 +63,14 @@ public final class AndroidGameplaySceneView extends View {
         float scale=Math.min(sw/(float)logicalViewport.logicalViewport().width(),sh/(float)logicalViewport.logicalViewport().height());
         float cw=logicalViewport.logicalViewport().width()*scale,ch=logicalViewport.logicalViewport().height()*scale;
         float ox=(sw-cw)/2f,oy=(sh-ch)/2f;
-        float x=(event.getX()-ox)/scale+cameraX,y=(event.getY()-oy)/scale+cameraY;
+        float viewportX=(event.getX()-ox)/scale,viewportY=(event.getY()-oy)/scale;
+        // Input is first tested against the visible logical viewport. Camera
+        // translation then converts that point into world coordinates; world
+        // coordinates may legitimately be outside [0,width)x[0,height).
+        float x=viewportX+cameraX,y=viewportY+cameraY;
         boolean inside=event.getX()>=ox&&event.getX()<ox+cw&&event.getY()>=oy&&event.getY()<oy+ch
-                &&x>=0f&&x<logicalViewport.logicalViewport().width()&&y>=0f&&y<logicalViewport.logicalViewport().height();
+                &&viewportX>=0f&&viewportX<logicalViewport.logicalViewport().width()
+                &&viewportY>=0f&&viewportY<logicalViewport.logicalViewport().height();
         int pi=Math.max(0,event.getActionIndex());
         listener.onSceneTouch(new Touch(event.getActionMasked(),event.getPointerId(pi),x,y,inside));return true;
     }
