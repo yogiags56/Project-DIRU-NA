@@ -1,8 +1,8 @@
 package MeongDev.DIRUNA.GloftDIRU.core.movement;
 
-import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimationTimeline;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimatorDrawPlan;
-import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteMetadataReader;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteModuleDataReader;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpritePaletteReader;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteResource;
 import MeongDev.DIRUNA.GloftDIRU.core.stage.StageGrid;
 import org.junit.Test;
@@ -12,42 +12,24 @@ import static org.junit.Assert.*;
 public final class HeroSceneDrawPlanFactoryTest {
     private static void u8(ByteArrayOutputStream o,int v){o.write(v&255);}
     private static void u16(ByteArrayOutputStream o,int v){u8(o,v);u8(o,v>>>8);}
-    private static DemoSpriteMetadataReader metadata(){
-        ByteArrayOutputStream o=new ByteArrayOutputStream();
-        for(int i=0;i<6;i++)u8(o,0);
-        u16(o,0);u16(o,0);u16(o,36);
-        for(int i=0;i<36;i++){u8(o,0);u8(o,0);u16(o,0);}
-        for(int i=0;i<36;i++){u8(o,0);u8(o,0);u8(o,0);u8(o,0);}
-        u16(o,36);
-        for(int i=0;i<36;i++){u8(o,i);u8(o,2);u8(o,0);u8(o,0);u8(o,0);}
-        u16(o,36);
-        for(int i=0;i<36;i++){u8(o,1);u8(o,i);u16(o,i);}
-        return DemoSpriteMetadataReader.parse(o.toByteArray());
-    }
+    private static void u32(ByteArrayOutputStream o,long v){u16(o,(int)v);u16(o,(int)(v>>>16));}
+
     private static DemoSpriteResource resource(){
-        // Metadata-only frame fixture: every animation frame references a valid empty frame.
-        return DemoSpriteResource.decode(payload(),0);
-    }
-    private static byte[] payload(){
-        // The animation metadata fixture is intentionally tested separately from palette/module decoding.
-        // Build a valid minimal sprite payload by reusing the metadata bytes and an empty palette/module tail.
         ByteArrayOutputStream o=new ByteArrayOutputStream();
-        byte[] metadataBytes=metadataBytes();
-        o.write(metadataBytes,0,metadataBytes.length);
-        return o.toByteArray();
+        for(int i=0;i<6;i++)u8(o,0); // source header
+        u16(o,1);u8(o,8);u8(o,1); // one 8x1 module
+        u16(o,1);u8(o,0);u8(o,0);u8(o,0);u8(o,0); // one frame-module record
+        u16(o,1);u8(o,1);u8(o,0);u16(o,0); // one frame, one module
+        u8(o,0);u8(o,0);u8(o,8);u8(o,1); // frame bounds
+        u16(o,1);u8(o,0);u8(o,2);u8(o,0);u8(o,0);u8(o,0); // one animation-frame record
+        u16(o,1);u8(o,1);u8(o,0);u16(o,0); // one animation
+        u16(o,DemoSpritePaletteReader.PIXEL_FORMAT_8888);u8(o,1);u8(o,256);
+        for(int i=0;i<256;i++)u32(o,0xff000000L|i);
+        u16(o,DemoSpriteModuleDataReader.ENCODE_FORMAT_I256);u16(o,8);
+        for(int i=0;i<8;i++)u8(o,i);
+        return DemoSpriteResource.decode(o.toByteArray(),0);
     }
-    private static byte[] metadataBytes(){
-        ByteArrayOutputStream o=new ByteArrayOutputStream();
-        for(int i=0;i<6;i++)u8(o,0);
-        u16(o,0);u16(o,0);u16(o,36);
-        for(int i=0;i<36;i++){u8(o,0);u8(o,0);u16(o,0);}
-        for(int i=0;i<36;i++){u8(o,0);u8(o,0);u8(o,0);u8(o,0);}
-        u16(o,36);
-        for(int i=0;i<36;i++){u8(o,i);u8(o,2);u8(o,0);u8(o,0);u8(o,0);}
-        u16(o,36);
-        for(int i=0;i<36;i++){u8(o,1);u8(o,i);u16(o,i);}
-        return o.toByteArray();
-    }
+
     private static GameplayRenderSnapshot gameplay(int tileX,int tileY,int direction,int progress){
         return new GameplayRenderSnapshot(new StageGrid(8,8,new int[64],new int[64],new int[64]),
                 new PlayerMotionState(tileX,tileY,0,direction,progress),12);
