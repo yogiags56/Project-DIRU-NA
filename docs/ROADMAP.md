@@ -965,17 +965,19 @@ The following W10 milestones track native rendering integration. A milestone is 
 | W10.60 | Android texture bitmap cache and Canvas renderer | Implemented — unit/Robolectric coverage |
 | W10.61 | Texture resource-to-scene bridge | Implemented — CI passed; PR #3 open |
 | W10.62 | Angkor /0.f chunk 3, palette 0, first image, texture slot 8 manifest and bridge | Implemented — CI passed |
-| W10.63 | Pure hero animation selector from AUDIT-008 | Implemented — one test expectation corrected; latest CI pending |
-| W10.64 | Hero resource loading and animator-slot lifecycle integration | In progress — /o.f chunk 0, slot 0 and save-byte palette binding implemented; CI pending |
-| W10.65 | Hero draw-plan construction from verified runtime position and animator timeline | Planned |
-| W10.66 | Player/background/foreground painter-order integration tests | Planned |
-| W10.67 | Stage camera and viewport integration validation | Planned |
+| W10.63 | Pure hero animation selector from AUDIT-008 | Implemented — CI passed |
+| W10.64 | Hero resource loading and animator-slot lifecycle integration | Implemented — CI passed |
+| W10.65 | Hero animation session and timeline lifecycle | Implemented — CI passed |
+| W10.66 | Hero scene draw-plan integration from gameplay snapshot and animation session | Implemented — 5 focused tests and full 869-test core suite passed in #1392 |
+| W10.67 | Camera/viewport touch-coordinate integration audit | In progress — fixed visible-viewport hit classification with camera offsets; new Robolectric regression test awaiting CI |
+| W10.68 | First integrated gameplay scene and painter-order validation | Planned |
+| W10.69 | Stage transition and resource lifecycle validation | Planned |
 
 ### Current evidence boundaries
 
 - Hero source audit identifies /o.f chunk 0, hero animator slot 0, and palette selection iByteArr[8] - 4. Optional /o.f chunk 1 is a separate auxiliary animator in slot 3.
 - The hero selector is a pure reconstruction of the observed gVoid(int) numeric override table. Animation IDs remain opaque; no semantic names or visual matches are inferred.
-- The Android scene host already paints texture plans before foreground sprite plans and applies camera/viewport transforms. It does not yet receive a verified hero draw plan from the gameplay session.
+- The Android scene host paints texture plans before foreground sprite plans and applies camera/viewport transforms. W10.66 now provides a renderer-neutral hero plan factory, but the production gameplay-session-to-Android-frame publication path is still not connected.
 - The Angkor texture manifest records resource provenance only. It does not establish stage-specific placement coordinates, qualifying player-layer cells, or full repeated 264x264 composition.
 - CI success does not prove retail asset availability or visual parity on a physical device. Those require separate lawful fixtures and runtime checks.
 
@@ -1008,3 +1010,20 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - Hierarchy offsets and animation-frame composition remain delegated to the existing resolver.
 - Added tests for stationary placement, right/up interpolation, hierarchy offsets, and invalid inputs.
 - W10.66 is implementation-present but not complete until CI passes. This is a renderer-neutral draw plan; it is not yet proof of a live Android gameplay session or visual parity.
+
+
+### W10.66 verification — GitHub Actions #1392
+
+- [x] Core JVM suite: 869 tests passed, 0 failures, 0 errors, 0 skipped (verified from retained JUnit XML artifact)
+- [x] HeroSceneDrawPlanFactoryTest: all 5 focused tests passed
+- [x] HeroAnimationSelectorTest: all 8 tests passed
+- [x] HeroAnimationSessionTest: all 6 tests passed
+- [x] Android storage unit tests and debug APK artifact upload completed successfully
+- [x] Gradle dependency cache and bounded retry workflow completed successfully on this run
+
+### W10.67 audit finding — camera-aware touch coordinates
+
+- [x] Found a coordinate-space bug in AndroidGameplaySceneView: insideViewport was tested using world coordinates after camera offset, incorrectly marking visible touches outside the viewport when the camera was nonzero.
+- [x] Changed hit classification to test viewport-local coordinates before adding camera translation; event coordinates remain world-space for gameplay input.
+- [x] Added Robolectric regression test for a nonzero camera offset.
+- [ ] Validate the W10.67 correction with the current PR workflow before marking this milestone complete.
