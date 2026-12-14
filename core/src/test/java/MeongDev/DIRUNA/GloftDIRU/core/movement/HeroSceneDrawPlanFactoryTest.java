@@ -23,8 +23,8 @@ public final class HeroSceneDrawPlanFactoryTest {
         u8(o,0);u8(o,0);u8(o,8);u8(o,1); // frame bounds
         u16(o,1);u8(o,0);u8(o,2);u8(o,0);u8(o,0);u8(o,0); // one animation-frame record
         u16(o,1);u8(o,1);u8(o,0);u16(o,0); // one animation
-        u16(o,DemoSpritePaletteReader.PIXEL_FORMAT_8888);u8(o,1);u8(o,256);
-        for(int i=0;i<256;i++)u32(o,0xff000000L|i);
+        u16(o,DemoSpritePaletteReader.PIXEL_FORMAT_8888);u8(o,1);u8(o,255);
+        for(int i=0;i<255;i++)u32(o,0xff000000L|i);
         u16(o,DemoSpriteModuleDataReader.ENCODE_FORMAT_I256);u16(o,8);
         for(int i=0;i<8;i++)u8(o,i);
         return DemoSpriteResource.decode(o.toByteArray(),0);
