@@ -102,6 +102,26 @@ public final class AndroidGameplaySceneViewTest {
         view.clearScene();
     }
 
+    @Test public void cameraOffsetDoesNotMakeVisibleViewportTouchAnOutsideTouch() {
+        AndroidGameplaySceneView view=view(240,320);
+        final AndroidGameplaySceneView.Touch[] seen={null};
+        view.setInputListener(touch->seen[0]=touch);
+        DemoSpriteModuleImage image=DemoSpriteModuleImage.of(1,1,new int[]{Color.RED});
+        view.submitFrame(frame(2,50,40,image,0,0));
+        Bitmap target=Bitmap.createBitmap(240,320,Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(target));
+
+        MotionEvent inside=MotionEvent.obtain(0,3,MotionEvent.ACTION_DOWN,10,20,0);
+        assertTrue(view.onTouchEvent(inside));
+        assertNotNull(seen[0]);
+        assertTrue("visible viewport touch remains inside despite world camera offset",seen[0].insideViewport());
+        assertEquals(60f,seen[0].logicalX(),0.001f);
+        assertEquals(60f,seen[0].logicalY(),0.001f);
+        inside.recycle();
+        target.recycle();
+        view.clearScene();
+    }
+
     @Test public void clearSceneDropsFrameAndBitmapCache() {
         AndroidGameplaySceneView view=view(240,320);
         DemoSpriteModuleImage image=DemoSpriteModuleImage.of(1,1,new int[]{Color.RED});
