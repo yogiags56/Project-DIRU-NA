@@ -4,6 +4,33 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class HeroAnimationSelectorTest {
+    @Test public void lockedHeroAnimationRejectsNewSelection() {
+        HeroAnimationSelector.Result result = HeroAnimationSelector.resolve(
+                new HeroAnimationSelector.Inputs(4, 19, 0, false, false));
+        assertEquals(19, result.selectedAnimation());
+        assertFalse(result.applyToHeroAnimator());
+        assertFalse(result.animationChanged());
+        assertFalse(result.startAuxiliaryAnimator());
+        assertEquals(0, result.changeTimer());
+    }
+
+    @Test public void activeAuxiliaryAnimatorRejectsNewHeroSelection() {
+        HeroAnimationSelector.Result result = HeroAnimationSelector.resolve(
+                new HeroAnimationSelector.Inputs(4, 2, 0x4000, false, false));
+        assertEquals(2, result.selectedAnimation());
+        assertFalse(result.applyToHeroAnimator());
+        assertEquals(0, result.flagsToSet());
+    }
+
+    @Test public void movementStateLockRejectsNewHeroSelection() {
+        HeroAnimationSelector.Result result = HeroAnimationSelector.resolve(
+                new HeroAnimationSelector.Inputs(4, 2, 0x0800, true, true));
+        assertEquals(2, result.selectedAnimation());
+        assertFalse(result.applyToHeroAnimator());
+        assertFalse(result.startAuxiliaryAnimator());
+        assertEquals(0, result.changeTimer());
+    }
+
     @Test public void mapsDocumentedBelowTileOverrides() {
         int[] requested = {14,16,42,44,1,3,0,2,22,20,23,21,7};
         int[] expected  = {28,29,46,45,35,34,0,2,31,30,33,32,7};
