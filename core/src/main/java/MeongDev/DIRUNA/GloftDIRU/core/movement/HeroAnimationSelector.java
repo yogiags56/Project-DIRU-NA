@@ -11,6 +11,9 @@ public final class HeroAnimationSelector {
     public static final int AUXILIARY_ANIMATOR_FLAG = 0x4000;
     public static final int AUXILIARY_ANIMATION = 0;
     public static final int ANIMATION_CHANGE_TIMER = 70;
+    public static final int LOCKED_HERO_ANIMATION = 19;
+    public static final int AUXILIARY_ANIMATOR_ACTIVE_FLAG = 0x4000;
+    public static final int MOVEMENT_STATE_LOCK_FLAG = 0x0800;
 
     public static final class Inputs {
         private final int requestedAnimation;
@@ -70,6 +73,15 @@ public final class HeroAnimationSelector {
 
     public static Result resolve(Inputs inputs) {
         if (inputs == null) throw new IllegalArgumentException("selector inputs are required");
+
+        // Source gVoid(int) refuses to change the hero animator while any
+        // of these three guards is active.
+        if (inputs.currentHeroAnimation == LOCKED_HERO_ANIMATION
+                || (inputs.kInt & AUXILIARY_ANIMATOR_ACTIVE_FLAG) != 0
+                || (inputs.kInt & MOVEMENT_STATE_LOCK_FLAG) != 0) {
+            return new Result(inputs.currentHeroAnimation, false, false,
+                    0, false, -1, 0);
+        }
 
         int selected = inputs.requestedAnimation;
         if (inputs.specialEnvironmentOverride && hasSpecialOverride(selected)) {
