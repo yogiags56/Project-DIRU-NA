@@ -1,9 +1,11 @@
 package MeongDev.DIRUNA.GloftDIRU.render;
 
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteAnimatorDrawPlan;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteResource;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoTextureDrawPlan;
 import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoTextureSceneBridge;
 import MeongDev.DIRUNA.GloftDIRU.core.movement.GameplayRenderSnapshot;
+import MeongDev.DIRUNA.GloftDIRU.core.movement.HeroAnimationSession;
 
 import java.util.List;
 
@@ -44,7 +46,45 @@ public final class AndroidGameplayScenePublisher implements AutoCloseable {
         AndroidGameplaySceneFrame next = AndroidGameplaySceneFrameFactory.create(
                 gameplay, heroPlan, worldSpritesBeforeHero,
                 foregroundSpritesAfterHero, texturePlans, cameraX, cameraY);
+        return publishFrame(stageContextId, next);
+    }
 
+    /**
+     * Resolve the hero from the supplied gameplay and animation snapshots, then
+     * publish it through the same stage-aware lifecycle path.
+     *
+     * Geometry remains explicit: this method never guesses retail tile size,
+     * stage origin, hierarchy offsets, or source sprite flags.
+     */
+    public synchronized AndroidGameplaySceneFrame publishWithHero(
+            String stageContextId,
+            GameplayRenderSnapshot gameplay,
+            HeroAnimationSession.Snapshot heroAnimation,
+            DemoSpriteResource heroResource,
+            int stageOriginPixelX, int stageOriginPixelY,
+            int tileWidthPixels, int tileHeightPixels,
+            int moduleIndexWhenNotAnimating,
+            int compositeFrameIndexWhenNotAnimating,
+            int[] parentX, int[] parentY, int heroFlags,
+            List<DemoSpriteAnimatorDrawPlan> worldSpritesBeforeHero,
+            List<DemoSpriteAnimatorDrawPlan> foregroundSpritesAfterHero,
+            List<DemoTextureDrawPlan> texturePlans,
+            float cameraX, float cameraY) {
+        if (stageContextId == null || stageContextId.trim().isEmpty()) {
+            throw new IllegalArgumentException("stage context ID is required");
+        }
+        AndroidGameplaySceneFrame next = AndroidGameplaySceneFrameFactory.createWithHero(
+                gameplay, heroAnimation, heroResource,
+                stageOriginPixelX, stageOriginPixelY, tileWidthPixels, tileHeightPixels,
+                moduleIndexWhenNotAnimating, compositeFrameIndexWhenNotAnimating,
+                parentX, parentY, heroFlags,
+                worldSpritesBeforeHero, foregroundSpritesAfterHero, texturePlans,
+                cameraX, cameraY);
+        return publishFrame(stageContextId, next);
+    }
+
+    private AndroidGameplaySceneFrame publishFrame(
+            String stageContextId, AndroidGameplaySceneFrame next) {
         if (activeStageContextId != null
                 && !activeStageContextId.equals(stageContextId)) {
             String previous = activeStageContextId;
