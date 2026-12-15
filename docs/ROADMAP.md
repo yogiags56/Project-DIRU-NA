@@ -1084,6 +1084,14 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [x] Resolve the hero draw plan and publish it through the stage-aware scene publisher.
 - [x] Assert that the published frame simulation tick matches the gameplay snapshot tick.
 - [x] Add Robolectric integration coverage for movement start, movement advancement, snapshot/frame tick consistency, and submitted-frame identity.
-- [ ] Verify GitHub Actions run #1406 (currently in progress at last check).
+- [x] GitHub Actions run #1407 passed on branch head `56fe0773e27749419fc43931bfda0360b4d6a580`: Core JVM tests, Android storage unit tests, debug APK assembly, and artifact upload all succeeded.
 - [ ] Integrate source-verified animation selection/cadence, stage geometry, camera tracking, and world/foreground providers; these remain explicit caller inputs.
 - [ ] Validate against legally usable original assets and original-runtime observations; no retail visual-parity claim is made at this stage.
+
+### W10.71 verification — GitHub Actions #1407
+
+- [x] Core JVM test task completed successfully.
+- [x] Android storage unit tests completed successfully.
+- [x] Android debug APK assembled and uploaded (`diamond-rush-debug`, artifact ID `16911323030`, 1,075,218 bytes; SHA-256 `c83df736343a2850b1d3ff6a9b5d63fb3c1d719425c6a2d56936a4660e27104f`).
+- [x] Workflow run completed with `success` on 2026-12-15.
+- [ ] Physical-device runtime validation and source-verified animation cadence, stage geometry, camera tracking, and world/foreground providers remain outstanding.
