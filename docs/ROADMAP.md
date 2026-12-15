@@ -1095,3 +1095,17 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [x] Android debug APK assembled and uploaded (`diamond-rush-debug`, artifact ID `16911323030`, 1,075,218 bytes; SHA-256 `c83df736343a2850b1d3ff6a9b5d63fb3c1d719425c6a2d56936a4660e27104f`).
 - [x] Workflow run completed with `success` on 2026-12-15.
 - [ ] Physical-device runtime validation and source-verified animation cadence, stage geometry, camera tracking, and world/foreground providers remain outstanding.
+
+## DEV-003 W10.72 — Runtime provider integration readiness
+
+- [x] Audit the current runtime coordinator, GameSession, hero selector/session, texture manifest/bridge, camera evidence, and Android launcher.
+- [x] Confirm W10.71 ticks a supplied hero animation session but does not derive selector inputs from gameplay state.
+- [x] Confirm camera-follow and scripted transitions still lack a wired source-backed controller; small-stage clamp policy and update cadence remain open.
+- [x] Confirm the Angkor texture binding has provenance but no audited full-stage coordinate/placement provider.
+- [x] Confirm MainActivity remains a status TextView; no Activity-to-gameplay lifecycle loop is wired.
+- [ ] W10.72A: complete source call-site and cadence tracing before defining provider inputs.
+- [ ] W10.72B: implement deterministic source-backed hero, camera, stage-layout, world and foreground providers.
+- [ ] W10.72C: integrate Activity lifecycle, input, scheduler, and device validation.
+- [ ] Do not claim a playable game or retail visual parity from CI/APK assembly alone.
+
+**Readiness report:** [DEV-003W10.72 Runtime Provider Integration Readiness Audit](DEV-003W10-72_RUNTIME_PROVIDER_READINESS_AUDIT.md). W10.72 remains in audit/provider-contract stage; no speculative runtime behavior has been added.
