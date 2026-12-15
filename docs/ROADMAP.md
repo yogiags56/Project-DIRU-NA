@@ -1130,3 +1130,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI for selector implementation and test commits.
 
 **Fix:** `d438aabe8b1a72cbaeb1cb2a85d258d7f6e53002`; **tests:** `dd4c3b0b7b22296dfc0071ba85f9595f51167ca8`.
+
+### W10.72A-2 — YVoid animation cadence gate
+
+- [x] Confirm player update invokes `YVoid()` after movement/state update and independently of rendering.
+- [x] Confirm animator slot selection: slot 0 normally, slot 3 while `kInt & 0x4000` is active.
+- [x] Confirm completed-animation branches for IDs 19, 20–23, and 30–33 suppress the animator tick for that update.
+- [x] Add `HeroAnimationSession.tick(boolean eligible)` so a false source gate preserves the timeline.
+- [x] Pass explicit tick eligibility through Android runtime coordinator and add Robolectric coverage for a held animation timeline.
+- [ ] Derive eligibility from a complete native hero state machine rather than a caller-supplied boolean.
+- [ ] Implement and test auxiliary slot-3 lifecycle and state handoff.
+- [ ] Verify CI for commits `9815b7f`, `801ce49`, and `538276d`.
+
+**Source trace:** [W10.72A Hero Animation & Camera Source Trace](DEV-003W10-72A_HERO_ANIMATION_CAMERA_SOURCE_TRACE.md). This is a cadence-control seam, not a claim that the full legacy state machine is ported.
