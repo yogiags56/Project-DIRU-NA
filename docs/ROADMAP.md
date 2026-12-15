@@ -971,7 +971,8 @@ The following W10 milestones track native rendering integration. A milestone is 
 | W10.66 | Hero scene draw-plan integration from gameplay snapshot and animation session | Implemented — 5 focused tests and full 869-test core suite passed in #1392 |
 | W10.67 | Camera/viewport touch-coordinate integration audit | Implemented — camera-offset touch regression included in Android unit tests; CI #1395 passed |
 | W10.68 | First integrated gameplay scene frame factory and painter-order composition | Implemented — CI #1398 passed |
-| W10.69 | Stage publication and context-scoped resource lifecycle | Implemented — CI #1399 pending |
+| W10.69 | Stage publication and context-scoped resource lifecycle | Implemented — CI #1401 passed; 869 core tests, Android unit tests and debug APK succeeded |
+| W10.70 | Hero animation snapshot to stage-aware Android publisher integration | In progress — `publishWithHero` and Robolectric coverage added; CI #1402 pending |
 
 ### Current evidence boundaries
 
@@ -1059,3 +1060,18 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - Added `endStage()` / `close()` cleanup.
 - Added tests for stage switch, scoped cleanup, and invalid-frame preservation.
 - [ ] CI verification pending. This does not yet own the actual game simulation loop or decode stage assets itself.
+
+
+### W10.69 verification — GitHub Actions #1401
+
+- [x] Core JVM: 869 tests across 141 JUnit XML suites; 0 failures, 0 errors, 0 skipped.
+- [x] Android unit tests passed.
+- [x] Debug APK assembled and uploaded (artifact `diamond-rush-debug`, ID `16896513984`, 1,073,773 bytes).
+- [x] Stage publisher tests are included in the Android unit-test task and the workflow succeeded.
+
+### W10.70 — Hero snapshot publication path
+
+- Added `AndroidGameplayScenePublisher.publishWithHero(...)`: takes the immutable gameplay snapshot, hero animation snapshot and decoded hero resource; resolves the hero plan using explicit stage origin/tile geometry; then publishes through the existing stage-aware cleanup path.
+- Added Robolectric coverage for hero resolution, frame publication, stage identity and camera preservation.
+- [ ] CI #1402 verification pending.
+- Scope remains intentionally explicit: the game loop must still supply snapshots, decoded resources, world/foreground plans, camera values and source-verified geometry. This does not yet automate the entire simulation loop or prove retail stage placement.
