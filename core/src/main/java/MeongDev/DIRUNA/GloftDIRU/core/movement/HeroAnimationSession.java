@@ -75,12 +75,21 @@ public final class HeroAnimationSession {
         return snapshot();
     }
 
-    /** Advance one source animator tick; caller controls exact simulation cadence. */
-    public Snapshot tick() {
+    /**
+     * Advance one source animator tick only when the player state machine's
+     * YVoid gate permits it. Rendering must never call this method.
+     */
+    public Snapshot tick(boolean eligible) {
+        if (!eligible) return snapshot();
         DemoSpriteAnimationTimeline.Tick tick =
                 DemoSpriteAnimationTimeline.tick(metadata, animation);
         animation = tick.state();
         return snapshot();
+    }
+
+    /** Compatibility/demo path; production callers should supply the source gate. */
+    public Snapshot tick() {
+        return tick(true);
     }
 
     /** Restore a previously captured timeline without advancing it. */
