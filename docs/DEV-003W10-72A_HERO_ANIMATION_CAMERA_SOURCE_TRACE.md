@@ -1,0 +1,121 @@
+# DEV-003W10.72A — Hero Selector, Animation Cadence & Camera Source Trace
+
+## Pinned source and method
+
+Read-only source candidate: `kubikaugustyn/DiamondRushSource`, commit `215c71d04057d66a1b08419b1a4b1043ae3e0881`.
+Primary source: `src/main/java/i.java`; animator implementation: `src/main/java/b_SpriteAnimator.java`.
+
+Static-source tracing only. No original handset/emulator runtime was executed and no proprietary source/assets were copied.
+
+## 1. Hero selector caller map
+
+The central selector is `gVoid(int)` at `i.java:9132`. Confirmed gameplay call sites in the inspected source include:
+
+| Source line | Caller context | Requested selector input |
+|---|---|---:|
+| 792, 795 | damage handler `hurtHero`; auxiliary/fire state then hurt state | 1000, then 10 |
+| 1253 | `cInt()` after animator completion / life-state handling | computed state |
+| 1508, 1523 | death/retry branch | 19 |
+| 10699 | directional movement state, based on `lByte` | direction index 0–3 |
+| 10714, 10718, 10721 | movement/collision state branch | 4–7, 8, or 9 |
+| 10727 | adjacent object/action branch | 20 or 22 |
+| 10742 | state 5 transition | direction + 12 |
+| 10776 | idle/reset branch | direction - 1 |
+| 10804 | falling/unsupported-underfoot branch | 11 |
+| 10830 | terminal/death condition | 19 |
+| 10853 | state transition after movement probe | direction + 3 |
+| 11304 | interaction completion | 47 |
+| 11578 | successful interaction/object action | direction + 40 |
+| 11716 | central animator state-machine result | computed state |
+| 11797 | moving entity/player collision transition | 21 or 23 |
+| 12298, 12409, 12425, 12431 | secondary movement/collision helper | 0–9 depending on direction and state |
+| 15143 | foreground interaction branch | 40 or 48 |
+
+This is a confirmed partial caller map, not yet a proof that every call site across the whole class or every indirect state transition has been captured.
+
+### Selector guard and precedence
+
+The source selector returns without changing the hero animator when:
+- the current hero animation is 19;
+- auxiliary animator flag `0x4000` is already set;
+- movement/state flag `0x800` is set.
+
+Otherwise:
+1. The special environment test is evaluated only when the player is strictly inside the stage border.
+2. If environment metadata resolves to value 8 or 7, requested IDs 0–9, 11, 24–27 map to `36 + (kInt & 7) - 1`.
+3. Otherwise, if the player-object cell below is empty or code 14, the documented 12-entry remapping table is applied.
+4. Sentinel 1000 starts auxiliary animator slot 3 at animation 0 and sets `kInt |= 0x4000`; it does not call `setAnimation(1000)` on hero slot 0.
+5. Other results call `setAnimation` on hero slot 0.
+6. If the pre-selection hero animation differs from the final requested value, `axInt` is set to 70.
+
+The selector in DIRU-NA previously stored sentinel 1000 as its selected hero animation ID even though it correctly left the timeline untouched. This has been corrected in commit `26195e7a7b4cef90f53b2e9e8931adce1acbd264`; a regression assertion was added in `98f41ffe5d8f1853caaa951fdb9d2d8d16d2a985`. The fix is committed but CI has not yet been checked.
+
+## 2. Animation tick cadence
+
+The animator implementation `b_SpriteAnimator.tick()`:
+- returns if sprite is null or `crtTime < 0`;
+- reads frame duration from sprite metadata;
+- does not advance when duration is 0;
+- increments elapsed frame time once per call;
+- advances one frame when elapsed time reaches the frame duration;
+- wraps to frame 0 at the end of the animation.
+
+`b_SpriteAnimator.setAnimation(id)` resets frame index, elapsed time and frame offsets only when the requested ID differs from the current ID.
+
+The hero state-machine method `YVoid()` selects slot 0 or slot 3 depending on `kInt & 0x4000`. It evaluates animation completion and state transitions, and invokes `b.tick()` once at its common tail when its local `b2` gate remains true. Several branches intentionally suppress this tick or exit early. Thus cadence is **one animator tick per eligible YVoid update**, not one tick per Android draw callback and not proven to be every global game update.
+
+`YVoid()` is called from the player update path after movement/state handling. This gives the native port an important ownership rule: the hero timeline must advance in the player simulation update at the equivalent state-machine cadence. The current DIRU-NA coordinator advances its hero timeline unconditionally once per coordinator call; that is a temporary seam, not yet source-equivalent for suppressed branches or auxiliary slot switching.
+
+## 3. Camera-follow source behavior
+
+Normal camera-follow is `aVoid()` at `i.java:11981`. It uses:
+- tile size 24 pixels;
+- hero X anchor: `crtPlayerX * 24 + jInt * directionX`;
+- hero Y anchor: `crtPlayerY * 24 + jInt * directionY + 40`;
+- horizontal viewport thresholds: 96 px left and 120 px right of current camera offset;
+- vertical thresholds: 96 px above and 160 px below;
+- half-delta smoothing via integer shift `>> 1`;
+- horizontal maximum: `stageWidth * 24 - 240`;
+- vertical maximum: `stageHeight * 24 - 240`;
+- rendered camera offsets `aInt/bInt` are synchronized from follow offsets `cInt/dInt` at the end of the normal follow update.
+
+The normal camera follow method is called from the ordinary player update when scripted camera transition is not active and the player is not under a camera-locking interaction object. If a scene controller is active, rendered camera offsets are copied from follow offsets instead.
+
+### Scripted camera transition
+
+The separate transition path is `gBoolean()`, advanced by `agVoid()`:
+- moves each axis toward its target by fixed `ckInt) pixels per call, snapping to target on overshoot;
+- clamps horizontal offset to [0, stageWidth*24-240];
+- clamps vertical offset to [0, stageHeight*24-320+80], equal to stageHeight*24-240;
+- when both axes have reached target or a boundary, copies rendered offsets back to follow offsets, sets `axInt=70`, and reports completion.
+
+The inspected door/interaction transition sets target to `playerTile * 24 - 108` on both axes, with speed 5 in that phase; another phase uses speed 8. This is a specific scripted interaction, not a universal camera easing setting.
+
+### Small-stage policy
+
+The original formulas can yield negative maxima for maps smaller than the viewport. The code's ordering may clamp to 0 and then encounter a negative upper bound. The native implementation must define a safe explicit policy (normally zero camera offset for an undersized axis) and test it; do not blindly port the negative maximum.
+
+## 4. Implementation consequences
+
+- Add a source-derived hero-state input provider only after caller state variables and the exact `YVoid()` suppression gate are represented.
+- Separate hero slot 0 and auxiliary slot 3. Do not treat 1000 as a real hero animation.
+- Expose an explicit animation tick decision from the simulation update. Drawing must never advance it.
+- Implement normal camera follow and scripted camera transition as separate deterministic controllers.
+- Keep 96/120 and 96/160 threshold asymmetry, 24 px tiles, +40 px Y anchor and per-axis maxima in tests.
+- Implement undersized-stage camera bounds as an explicit documented native safety policy.
+- Do not yet wire any of these controllers into the Android Activity: full game-state inputs and stage-data providers remain incomplete.
+
+## 5. Test gates and remaining gaps
+
+- [x] Central selector call sites found and grouped by source context (partial inventory).
+- [x] Special selector guard, precedence, mapping, and sentinel behavior confirmed.
+- [x] Animator frame-time, frame-reset, and looping semantics confirmed.
+- [x] Normal camera-follow thresholds, smoothing and bounds confirmed.
+- [x] Scripted camera interpolation and one inspected interaction target confirmed.
+- [ ] Exhaustively enumerate every selector caller and all indirect paths.
+- [ ] Trace `YVoid()` call cadence through the full top-level game update loop and enumerate every tick-suppression branch.
+- [ ] Derive a typed native state model for `kInt`, `lByte`, `jInt`, `axInt`, and environment metadata without guessing semantic names.
+- [ ] Add synthetic tests for selector guards, every mapping, animation suppression, auxiliary slot lifecycle, frame durations and camera boundaries.
+- [ ] Verify camera and animator cadence against original runtime evidence.
+
+**Status:** source tracing has established enough detail to implement isolated selector and camera unit tests, but not enough to claim full gameplay-equivalent animation scheduling or a complete runtime provider.
