@@ -49,6 +49,7 @@ public final class HeroAnimationSessionTest {
         assertSame(before.animation(),after.animation());
         assertTrue(after.auxiliaryAnimatorRequested());
         assertEquals(0x4000,after.flagsToSet());
+        assertEquals(0,after.selectedAnimation());
         assertEquals(0,after.animation().animationIndex());
     }
 
