@@ -48,7 +48,9 @@ Otherwise:
 5. Other results call `setAnimation` on hero slot 0.
 6. If the pre-selection hero animation differs from the final requested value, `axInt` is set to 70.
 
-The selector in DIRU-NA previously stored sentinel 1000 as its selected hero animation ID even though it correctly left the timeline untouched. This has been corrected in commit `26195e7a7b4cef90f53b2e9e8931adce1acbd264`; a regression assertion was added in `98f41ffe5d8f1853caaa951fdb9d2d8d16d2a985`. The fix is committed but CI has not yet been checked.
+The selector in DIRU-NA previously stored sentinel 1000 as its selected hero animation ID even though it correctly left the timeline untouched. This was corrected in commits `26195e7a7b4cef90f53b2e9e8931adce1acbd264` and `98f41ffe5d8f1853caaa951fdb9d2d8d16d2a985`.
+
+A second source-fidelity defect was then found: the native selector did not implement the three early-return guards visible in source lines 9132–9134. It now rejects selection while the current hero animation is 19, while flag `0x4000` is active, or while flag `0x0800` is active. The selector returns the unchanged current hero ID and emits no timeline update, auxiliary request, flags or timer. Implemented in `d438aabe8b1a72cbaeb1cb2a85d258d7f6e53002`, with regression tests in `dd4c3b0b7b22296dfc0071ba85f9595f51167ca8`. CI for these commits is still pending.
 
 ## 2. Animation tick cadence
 
@@ -119,3 +121,14 @@ The original formulas can yield negative maxima for maps smaller than the viewpo
 - [ ] Verify camera and animator cadence against original runtime evidence.
 
 **Status:** source tracing has established enough detail to implement isolated selector and camera unit tests, but not enough to claim full gameplay-equivalent animation scheduling or a complete runtime provider.
+
+
+## 6. Follow-up native selector fidelity fix
+
+- [x] Add the source early-return guard for current hero animation 19.
+- [x] Add the source early-return guard for `kInt & 0x4000`.
+- [x] Add the source early-return guard for `kInt & 0x0800`.
+- [x] Add unit tests asserting rejected requests preserve current hero animation and emit no timer/auxiliary side effects.
+- [ ] Verify CI and inspect any test failures before moving to the next provider.
+
+These guards were confirmed directly at source lines 9132–9134. The native selector remains a pure function; it does not mutate the caller's flags or environment.
