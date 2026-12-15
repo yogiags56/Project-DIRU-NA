@@ -77,7 +77,7 @@ public final class AndroidGameplayRuntimeCoordinatorTest {
                 0,0,16,16,-1,-1,new int[0],new int[0],0,
                 Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
                 Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
-                Collections.emptyList(),0,0);
+                Collections.emptyList(),0,0,true);
         assertEquals(GameSession.TickKind.MOVEMENT_STARTED,first.simulation().kind());
         assertEquals(1,first.gameplay().simulationTick());
         assertEquals(1,first.frame().simulationTick());
@@ -90,7 +90,8 @@ public final class AndroidGameplayRuntimeCoordinatorTest {
                 0,0,16,16,-1,-1,new int[0],new int[0],0,
                 Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
                 Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
-                Collections.emptyList(),0,0);
+                Collections.emptyList(),0,0,false);
+        assertSame(first.heroAnimation().animation(),second.heroAnimation().animation());
         assertEquals(GameSession.TickKind.MOVEMENT_ADVANCED,second.simulation().kind());
         assertEquals(2,second.gameplay().simulationTick());
         assertEquals(2,second.frame().simulationTick());
