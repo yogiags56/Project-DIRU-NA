@@ -1075,3 +1075,15 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - Added Robolectric coverage for hero resolution, frame publication, stage identity and camera preservation.
 - [ ] CI #1402 verification pending.
 - Scope remains intentionally explicit: the game loop must still supply snapshots, decoded resources, world/foreground plans, camera values and source-verified geometry. This does not yet automate the entire simulation loop or prove retail stage placement.
+
+
+## DEV-003 W10.71 — GameSession-to-scene orchestration
+
+- [x] Add Android runtime coordinator that advances one `GameSession` tick and captures its immutable `GameplayRenderSnapshot`.
+- [x] Advance the supplied `HeroAnimationSession` once for that coordinator update.
+- [x] Resolve the hero draw plan and publish it through the stage-aware scene publisher.
+- [x] Assert that the published frame simulation tick matches the gameplay snapshot tick.
+- [x] Add Robolectric integration coverage for movement start, movement advancement, snapshot/frame tick consistency, and submitted-frame identity.
+- [ ] Verify GitHub Actions run #1406 (currently in progress at last check).
+- [ ] Integrate source-verified animation selection/cadence, stage geometry, camera tracking, and world/foreground providers; these remain explicit caller inputs.
+- [ ] Validate against legally usable original assets and original-runtime observations; no retail visual-parity claim is made at this stage.
