@@ -54,8 +54,8 @@ public final class AndroidGameplayRuntimeCoordinator {
     }
 
     /**
-     * Advance simulation and hero timeline exactly once, then publish the
-     * matching simulation tick. Geometry and scene layers remain explicit
+     * Advance simulation once and advance the hero timeline only when the
+     * source YVoid state-machine gate permits it, then publish the matching tick. Geometry and scene layers remain explicit
      * inputs until their source/runtime providers are implemented.
      */
     public synchronized Update tickAndPublish(
@@ -70,12 +70,13 @@ public final class AndroidGameplayRuntimeCoordinator {
             List<DemoSpriteAnimatorDrawPlan> worldSpritesBeforeHero,
             List<DemoSpriteAnimatorDrawPlan> foregroundSpritesAfterHero,
             List<DemoTextureDrawPlan> texturePlans,
-            float cameraX,float cameraY) {
+            float cameraX,float cameraY,
+            boolean heroAnimationTickEligible) {
         assertOwnerThread();
         if(heroResource==null)throw new IllegalArgumentException("hero resource is required");
         GameSession.TickResult simulation=gameSession.tick(heldKeyMask,inputContext);
         GameplayRenderSnapshot gameplay=gameSession.renderSnapshot();
-        HeroAnimationSession.Snapshot animation=heroAnimationSession.tick();
+        HeroAnimationSession.Snapshot animation=heroAnimationSession.tick(heroAnimationTickEligible);
         AndroidGameplaySceneFrame frame=publisher.publishWithHero(
                 stageContextId,gameplay,animation,heroResource,
                 stageOriginPixelX,stageOriginPixelY,tileWidthPixels,tileHeightPixels,
