@@ -60,7 +60,11 @@ public final class HeroAnimationSession {
         HeroAnimationSelector.Result result = HeroAnimationSelector.resolve(
                 new HeroAnimationSelector.Inputs(requestedAnimation, selectedAnimation,
                         kInt, specialEnvironmentOverride, tileBelowEmptyOrObject14));
-        selectedAnimation = result.selectedAnimation();
+        // Source sentinel 1000 starts animator slot 3; it does not replace
+        // animator slot 0's current animation ID.
+        if (result.applyToHeroAnimator()) {
+            selectedAnimation = result.selectedAnimation();
+        }
         auxiliaryAnimatorRequested = result.startAuxiliaryAnimator();
         flagsToSet = result.flagsToSet();
         changeTimer = result.changeTimer();
