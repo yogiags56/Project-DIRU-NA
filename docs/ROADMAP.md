@@ -970,8 +970,8 @@ The following W10 milestones track native rendering integration. A milestone is 
 | W10.65 | Hero animation session and timeline lifecycle | Implemented — CI passed |
 | W10.66 | Hero scene draw-plan integration from gameplay snapshot and animation session | Implemented — 5 focused tests and full 869-test core suite passed in #1392 |
 | W10.67 | Camera/viewport touch-coordinate integration audit | Implemented — camera-offset touch regression included in Android unit tests; CI #1395 passed |
-| W10.68 | First integrated gameplay scene frame factory and painter-order composition | Implemented — CI #1396 pending |
-| W10.69 | Stage transition and resource lifecycle validation | Planned |
+| W10.68 | First integrated gameplay scene frame factory and painter-order composition | Implemented — CI #1398 passed |
+| W10.69 | Stage publication and context-scoped resource lifecycle | Implemented — CI #1399 pending |
 
 ### Current evidence boundaries
 
@@ -1044,3 +1044,18 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - Snapshots mutable input list structures and rejects null plans / invalid scene inputs.
 - Added tests for tick/camera preservation, painter order, defensive list snapshot, and invalid inputs.
 - [ ] CI verification for W10.68 source and tests is pending; this is scene-frame composition, not yet a production stage/game-session owner or retail-asset proof.
+
+
+### W10.68 verification — GitHub Actions #1398
+
+- [x] Core JVM tests and Android unit tests passed.
+- [x] Debug APK assembled and uploaded (`diamond-rush-debug`, artifact ID `16804008969`, 1,073,164 bytes).
+- [x] `AndroidGameplaySceneFrameFactory` and its tests are included in the Android unit-test source set; workflow completed successfully.
+- [ ] Current report artifact contains core test diagnostics only; do not infer an exact Android test count from this run.
+
+### W10.69 — Stage-aware scene publisher
+
+- Added `AndroidGameplayScenePublisher` to atomically build and publish a scene frame, track the active stage context, and clear the prior frame/release its texture context when switching stages.
+- Added `endStage()` / `close()` cleanup.
+- Added tests for stage switch, scoped cleanup, and invalid-frame preservation.
+- [ ] CI verification pending. This does not yet own the actual game simulation loop or decode stage assets itself.
