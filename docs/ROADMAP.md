@@ -1109,3 +1109,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Do not claim a playable game or retail visual parity from CI/APK assembly alone.
 
 **Readiness report:** [DEV-003W10.72 Runtime Provider Integration Readiness Audit](DEV-003W10-72_RUNTIME_PROVIDER_READINESS_AUDIT.md). W10.72 remains in audit/provider-contract stage; no speculative runtime behavior has been added.
+
+### W10.72A — Hero animation and camera source trace
+
+- [x] Trace the central hero selector and record confirmed gameplay caller contexts.
+- [x] Confirm selector guard/precedence, environment overrides, below-tile mapping and auxiliary sentinel 1000 behavior.
+- [x] Trace sprite animator frame-duration, frame reset and loop semantics.
+- [x] Trace normal camera-follow anchor, threshold, smoothing and bounds.
+- [x] Trace the separate scripted camera interpolation path and one interaction transition target.
+- [x] Correct HeroAnimationSession so sentinel 1000 does not replace the hero animation ID; add a regression assertion.
+- [ ] Exhaustively map selector call sites, YVoid tick suppression, and top-level update cadence.
+- [ ] Add selector/camera synthetic tests and validate against original runtime evidence.
+
+**Evidence report:** [W10.72A Hero Animation & Camera Source Trace](DEV-003W10-72A_HERO_ANIMATION_CAMERA_SOURCE_TRACE.md). The code fix is committed; CI verification remains pending.
