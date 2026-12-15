@@ -1122,3 +1122,11 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Add selector/camera synthetic tests and validate against original runtime evidence.
 
 **Evidence report:** [W10.72A Hero Animation & Camera Source Trace](DEV-003W10-72A_HERO_ANIMATION_CAMERA_SOURCE_TRACE.md). The code fix is committed; CI verification remains pending.
+
+### W10.72A follow-up — selector guard fidelity
+
+- [x] Implement the three source early-return guards: current hero animation 19, `kInt & 0x4000`, and `kInt & 0x0800`.
+- [x] Add regression tests proving a rejected selector request has no hero timeline, auxiliary animator, flag, or timer side effects.
+- [ ] Verify CI for selector implementation and test commits.
+
+**Fix:** `d438aabe8b1a72cbaeb1cb2a85d258d7f6e53002`; **tests:** `dd4c3b0b7b22296dfc0071ba85f9595f51167ca8`.
