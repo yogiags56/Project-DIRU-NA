@@ -132,3 +132,22 @@ The original formulas can yield negative maxima for maps smaller than the viewpo
 - [ ] Verify CI and inspect any test failures before moving to the next provider.
 
 These guards were confirmed directly at source lines 9132–9134. The native selector remains a pure function; it does not mutate the caller's flags or environment.
+
+## 7. YVoid cadence gate and native integration
+
+Pinned source: `i.java` at `215c71d04057d66a1b08419b1a4b1043ae3e0881`, method `YVoid()` lines 11107–11721; player update invokes it at line 10892. Animator implementation: `b_SpriteAnimator.java`, `tick()` lines 96–115.
+
+Confirmed behavior:
+- The player update calls `YVoid()` after the ordinary movement/state update path; it is not a render callback.
+- `YVoid()` chooses animator slot 0 when `kInt & 0x4000` is clear and slot 3 when it is set.
+- `b2` begins true. It becomes false in the completed-animation branches for IDs 20–23 and 30–33, and for completed ID 19 before the death/terminal handler. Those paths skip `b.tick()` for that update.
+- The auxiliary slot 3 path returns early while its animation has not ended. Once it ends, the source clears `0x4000` and `0x0800`, derives the next hero state via `cInt()`, and proceeds through the common tick gate for the selected animator.
+- In the common tail, `gVoid(n2)` is invoked when a next animation was selected, then `b.tick()` is invoked only when `b2` remains true. The timer `mInt` is decremented independently.
+- `b_SpriteAnimator.tick()` itself does nothing for null sprite, negative `crtTime`, or frame duration zero; otherwise it increments elapsed time and advances/wraps the frame when duration is reached.
+
+Native integration committed:
+- `HeroAnimationSession.tick(boolean eligible)` now leaves its immutable timeline unchanged when the source gate is false (`9815b7f8a664a64b0668df390d03cf8dae7a93f6`).
+- `AndroidGameplayRuntimeCoordinator.tickAndPublish(..., boolean heroAnimationTickEligible)` accepts the explicit decision instead of unconditionally ticking (`801ce497b91a88d928b26c2f637d28dd9daebbb7`).
+- Robolectric coordinator test now submits an eligible first tick and an ineligible second tick, asserting the animation state object is unchanged while simulation/frame ticks advance (`538276d120a16f056db355a06da021f45b68348c`).
+
+Important limitation: this is an explicit gate seam, not yet a fully derived source state machine. The caller still supplies the eligibility decision. A native implementation must model all relevant `YVoid()` states and slot-3 lifecycle before it can calculate this boolean itself. The current GameSession does not yet model those legacy states.
