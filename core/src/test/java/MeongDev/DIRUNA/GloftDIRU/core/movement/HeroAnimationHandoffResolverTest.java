@@ -35,7 +35,7 @@ public final class HeroAnimationHandoffResolverTest {
         HeroAnimationHandoffResolver.Result result =
                 HeroAnimationHandoffResolver.resolve(1, 0x70);
         assertEquals(-1, result.nextHeroAnimation());
-        assertFalse(result.applyHeroAnimation());
+        assertTrue(result.applyHeroAnimation());
         assertEquals(0, result.kIntAfter() & 0x70);
         assertEquals(0, result.lByteAfter());
         assertEquals(40, result.bLongOverride());
