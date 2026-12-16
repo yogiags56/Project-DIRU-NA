@@ -75,7 +75,8 @@ public final class HeroAnimationSession {
     public HeroAnimationSession(DemoSpriteMetadataReader heroMetadata,
             DemoSpriteMetadataReader auxiliaryMetadata, int initialAnimation) {
         if (heroMetadata == null) throw new IllegalArgumentException("hero metadata is required");
-        if (auxiliaryMetadata == null) throw new IllegalArgumentException("auxiliary metadata is required");
+        // The original game loads the fire chunk conditionally. A null
+        // auxiliary metadata value therefore means slot 3 is unavailable.
         this.metadata = heroMetadata;
         this.auxiliaryMetadata = auxiliaryMetadata;
         this.animation = DemoSpriteAnimationTimeline.initialState(heroMetadata, initialAnimation);
@@ -89,9 +90,17 @@ public final class HeroAnimationSession {
      */
     public Snapshot select(int requestedAnimation, int kInt,
             boolean specialEnvironmentOverride, boolean tileBelowEmptyOrObject14) {
+        if (auxiliaryActive || auxiliaryCompletionPending) {
+            throw new IllegalStateException(
+                    "hero selection is blocked until auxiliary animator handoff completes");
+        }
         HeroAnimationSelector.Result result = HeroAnimationSelector.resolve(
                 new HeroAnimationSelector.Inputs(requestedAnimation, selectedAnimation,
                         kInt, specialEnvironmentOverride, tileBelowEmptyOrObject14));
+        if (result.startAuxiliaryAnimator() && auxiliaryMetadata == null) {
+            throw new IllegalStateException(
+                    "source requested auxiliary animation but fire resource is unavailable");
+        }
         // Source sentinel 1000 starts animator slot 3; it does not replace
         // animator slot 0's current animation ID.
         if (result.applyToHeroAnimator()) {
