@@ -9,14 +9,15 @@ import static org.junit.Assert.*;
 public final class HeroAnimationSessionTest {
     private static void u8(ByteArrayOutputStream o,int v){o.write(v&255);}
     private static void u16(ByteArrayOutputStream o,int v){u8(o,v);u8(o,v>>>8);}
-    private static DemoSpriteMetadataReader metadata(){
+    private static DemoSpriteMetadataReader metadata(){ return metadata(2); }
+    private static DemoSpriteMetadataReader metadata(int frameDuration){
         ByteArrayOutputStream o=new ByteArrayOutputStream();
         for(int i=0;i<6;i++)u8(o,0);
         u16(o,0);u16(o,0);u16(o,36);
         for(int i=0;i<36;i++){u8(o,0);u8(o,0);u16(o,0);}
         for(int i=0;i<36;i++){u8(o,0);u8(o,0);u8(o,0);u8(o,0);}
         u16(o,36);
-        for(int i=0;i<36;i++){u8(o,i);u8(o,2);u8(o,0);u8(o,0);u8(o,0);}
+        for(int i=0;i<36;i++){u8(o,i);u8(o,frameDuration);u8(o,0);u8(o,0);u8(o,0);}
         u16(o,36);
         for(int i=0;i<36;i++){u8(o,1);u8(o,i);u16(o,i);}
         return DemoSpriteMetadataReader.parse(o.toByteArray());
@@ -63,6 +64,15 @@ public final class HeroAnimationSessionTest {
         HeroAnimationSession.Snapshot ticked=session.tick(true);
         assertEquals(1,ticked.auxiliaryAnimation().frameTime());
         assertSame(heroBefore,ticked.animation());
+    }
+
+    @Test public void auxiliaryAnimatorUsesItsOwnSpriteMetadata(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(2),metadata(3),0);
+        session.select(1000,0,false,false);
+        session.tick(true);
+        HeroAnimationSession.Snapshot second=session.tick(true);
+        assertEquals(0,second.auxiliaryAnimation().frameIndex());
+        assertEquals(2,second.auxiliaryAnimation().frameTime());
     }
 
     @Test public void auxiliaryCompletionRequiresStateMachineHandoff(){
