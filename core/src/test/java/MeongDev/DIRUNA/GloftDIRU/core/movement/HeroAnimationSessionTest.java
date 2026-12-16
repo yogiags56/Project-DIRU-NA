@@ -93,6 +93,7 @@ public final class HeroAnimationSessionTest {
         assertFalse(handedOff.auxiliaryCompletionPending());
         assertEquals(1,handedOff.selectedAnimation());
         assertEquals(1,handedOff.animation().animationIndex());
+        assertEquals(70,handedOff.changeTimer());
         assertEquals(0x4800,handedOff.flagsToClear());
         assertEquals(0,handedOff.flagsToSet());
     }
