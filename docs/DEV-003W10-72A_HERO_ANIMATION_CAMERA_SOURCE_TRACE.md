@@ -185,3 +185,9 @@ Native implementation:
 - Added `HeroAnimationSession.completeAuxiliaryFromSource(lives, kInt)` to apply the returned animation and retain side effects as a data result for the gameplay owner (`fd3d70973d8086d671fa8c695b06ca76eed198d7`, `9368589cbf07e2ba9e5e424e4336043318010e28`).
 
 Important boundaries: the resolver does not play sound or mutate GameSession. The caller must apply `kIntAfter`, `lByteAfter`, sound and timer effects atomically in the owning gameplay state. The full legacy `YVoid()` state machine and source-equivalent player life field are not yet represented by GameSession. The auxiliary metadata must still be supplied from the separately decoded fire chunk.
+
+## 10. Optional auxiliary resource guard and lifecycle ownership
+
+Source `gVoid(int)` accesses slot 3 directly when selector result is 1000 (`i.java:9219–9222`). Slot 3 is only constructed when the optional fire chunk is loaded (`i.java:4705–4715`). The native session therefore now accepts a nullable auxiliary metadata resource and rejects a sentinel-1000 request before changing hero state if the fire resource is unavailable (`81ec568607c4d31155116dbcc4bd80ffb47c129f`). It also rejects a new hero selection while the auxiliary animator is active or awaiting handoff, avoiding accidental replacement of slot 3's ownership. Regression tests cover both cases (`205ec1013d33ba0984eff2b4bbd820975f697118`).
+
+The source's slot-3 completion gate is evaluated before the slot-3 tick. Native tests use a synthetic metadata fixture with distinct frame durations to ensure the auxiliary clock uses its own resource metadata. The handoff resolver returns effects as immutable data; sound playback, `aWInt`, `bLong`, `kInt`, and `lByte` remain the responsibility of a future source-equivalent gameplay state owner.
