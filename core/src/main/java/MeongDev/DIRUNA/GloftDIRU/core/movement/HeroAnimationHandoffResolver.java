@@ -63,7 +63,7 @@ public final class HeroAnimationHandoffResolver {
                     LIFE_DEPLETED_SOUND, LIFE_DEPLETED_TIMER, -1);
         }
         int animation = (kInt & DIRECTION_MASK) - 1;
-        return new Result(animation, animation != -1,
+        return new Result(animation, true,
                 kInt & ~CLEAR_MOVEMENT_FLAGS_MASK, 0,
                 NO_SOUND, -1, RETURN_TIMER);
     }
