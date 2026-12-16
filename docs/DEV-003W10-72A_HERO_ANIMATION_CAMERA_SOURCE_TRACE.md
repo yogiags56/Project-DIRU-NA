@@ -169,3 +169,19 @@ The native lifecycle currently models:
 - explicit `completeAuxiliary(nextHeroAnimation)` handoff, leaving selection of the next hero animation to the caller's state-machine result.
 
 Remaining limitation: optional fire-resource availability is not yet represented as a typed capability; caller must not request sentinel 1000 unless slot 3 has been decoded. The complete source state machine, `cInt()` decision, and production resource wiring remain outstanding. No claim of full runtime equivalence is made.
+
+## 9. Exact auxiliary handoff resolver — cInt()
+
+Pinned source remains `i.java` at `215c71d04057d66a1b08419b1a4b1043ae3e0881`. The no-argument player method `cInt()` is at lines 11724–11736 and is distinct from the unrelated static world-index helper also named `cInt(int)`.
+
+Confirmed behavior after the auxiliary animator finishes:
+- If `nByte <= 0`: return hero animation 12, play sound 2, set `aWInt=80`; do not clear `kInt & 0x70`; then reset `lByte=0`.
+- If `nByte > 0`: return `(kInt & 0x7) - 1`, clear `kInt & 0x70`, set `bLong=40L`; then reset `lByte=0`.
+- The returned animation is passed into `gVoid(n2)` by the common `YVoid()` tail, including the zero-direction result `-1`. The selector call is not skipped merely because the computed direction result is -1; that call can still be meaningful for selector-side state/timer semantics.
+
+Native implementation:
+- Added pure `HeroAnimationHandoffResolver.resolve(lives, kInt)` with explicit animation, flag, sound and timer effects (`4a7cf78355a3f587ea997e1e650db9304dbd1251`).
+- Added branch tests for depleted lives, positive lives, zero direction and preservation of movement flags in the depleted-lives branch (`4f28a6775b7ae57e6b5a4b771f257e06c6a3a613`, `c300180316eba293d9711f5a509a1237bc8d0b4a`, `461d289301cb283749f2b8c9575dedc7cb416ac1`).
+- Added `HeroAnimationSession.completeAuxiliaryFromSource(lives, kInt)` to apply the returned animation and retain side effects as a data result for the gameplay owner (`fd3d70973d8086d671fa8c695b06ca76eed198d7`, `9368589cbf07e2ba9e5e424e4336043318010e28`).
+
+Important boundaries: the resolver does not play sound or mutate GameSession. The caller must apply `kIntAfter`, `lByteAfter`, sound and timer effects atomically in the owning gameplay state. The full legacy `YVoid()` state machine and source-equivalent player life field are not yet represented by GameSession. The auxiliary metadata must still be supplied from the separately decoded fire chunk.
