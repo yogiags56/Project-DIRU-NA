@@ -85,9 +85,11 @@ public final class HeroAnimationSessionTest {
         assertTrue(ended.auxiliaryCompletionPending());
         assertEquals(0x4800,ended.flagsToClear());
         assertTrue(ended.auxiliaryActive());
+        HeroAnimationSession.Snapshot handedOff=session.completeAuxiliary(1);
+        assertFalse(handedOff.auxiliaryActive());
         try {
             session.completeAuxiliary(1);
-            fail("completion must be reported only once");
+            fail("a completed auxiliary animator cannot be handed off twice");
         } catch (IllegalStateException expected) { }
     }
 
