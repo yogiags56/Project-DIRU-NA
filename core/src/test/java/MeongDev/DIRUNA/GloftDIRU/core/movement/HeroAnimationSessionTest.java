@@ -53,6 +53,59 @@ public final class HeroAnimationSessionTest {
         assertEquals(0,after.animation().animationIndex());
     }
 
+    @Test public void auxiliaryAnimatorHasIndependentTimelineAndDoesNotAdvanceHero(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        DemoSpriteAnimationTimeline.State heroBefore=session.snapshot().animation();
+        HeroAnimationSession.Snapshot started=session.select(1000,0,false,false);
+        assertTrue(started.auxiliaryActive());
+        assertEquals(0,started.auxiliaryAnimation().animationIndex());
+        assertSame(heroBefore,started.animation());
+        HeroAnimationSession.Snapshot ticked=session.tick(true);
+        assertEquals(1,ticked.auxiliaryAnimation().frameTime());
+        assertSame(heroBefore,ticked.animation());
+    }
+
+    @Test public void auxiliaryCompletionRequiresStateMachineHandoff(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.select(1000,0,false,false);
+        session.tick(true); // frame 0, time 1
+        session.tick(true); // frame 1, time 0
+        session.tick(true); // frame 1, time 1; last frame is now ended
+        HeroAnimationSession.Snapshot ended=session.tick(true);
+        assertTrue(ended.auxiliaryCompletionPending());
+        assertEquals(0x4800,ended.flagsToClear());
+        assertTrue(ended.auxiliaryActive());
+        try {
+            session.completeAuxiliary(1);
+            fail("completion must be reported only once");
+        } catch (IllegalStateException expected) { }
+    }
+
+    @Test public void auxiliaryHandoffRestoresHeroAnimatorWithStateMachineResult(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.select(1000,0,false,false);
+        session.tick(true);
+        session.tick(true);
+        session.tick(true);
+        session.tick(true);
+        HeroAnimationSession.Snapshot handedOff=session.completeAuxiliary(1);
+        assertFalse(handedOff.auxiliaryActive());
+        assertFalse(handedOff.auxiliaryCompletionPending());
+        assertEquals(1,handedOff.selectedAnimation());
+        assertEquals(1,handedOff.animation().animationIndex());
+        assertEquals(0x4800,handedOff.flagsToClear());
+        assertEquals(0,handedOff.flagsToSet());
+    }
+
+    @Test public void ineligibleTickDoesNotAdvanceEitherAnimator(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.select(1000,0,false,false);
+        DemoSpriteAnimationTimeline.State before=session.snapshot().auxiliaryAnimation();
+        HeroAnimationSession.Snapshot held=session.tick(false);
+        assertSame(before,held.auxiliaryAnimation());
+        assertSame(session.snapshot().animation(),held.animation());
+    }
+
     @Test public void environmentOverrideIsAppliedBeforeTimelineSelection(){
         HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
         HeroAnimationSession.Snapshot after=session.select(1,0,true,false);
