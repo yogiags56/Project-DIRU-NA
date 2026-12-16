@@ -66,6 +66,31 @@ public final class HeroAnimationSessionTest {
         assertSame(heroBefore,ticked.animation());
     }
 
+    @Test public void sentinelRequestFailsClosedWhenOptionalFireResourceIsMissing(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),null,0);
+        try {
+            session.select(1000,0,false,false);
+            fail("missing optional fire resource must not create an animator");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("fire resource is unavailable"));
+        }
+        assertFalse(session.snapshot().auxiliaryActive());
+        assertFalse(session.snapshot().auxiliaryAnimatorRequested());
+        assertEquals(0,session.snapshot().flagsToSet());
+        assertEquals(0,session.snapshot().animation().animationIndex());
+    }
+
+    @Test public void selectionCannotRestartWhileAuxiliaryAnimatorOwnsSlotThree(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.select(1000,0,false,false);
+        try {
+            session.select(1,0,false,false);
+            fail("selection is owned by auxiliary lifecycle until handoff");
+        } catch (IllegalStateException expected) { }
+        assertTrue(session.snapshot().auxiliaryActive());
+        assertEquals(0,session.snapshot().animation().animationIndex());
+    }
+
     @Test public void auxiliaryAnimatorUsesItsOwnSpriteMetadata(){
         HeroAnimationSession session=new HeroAnimationSession(metadata(2),metadata(3),0);
         session.select(1000,0,false,false);
