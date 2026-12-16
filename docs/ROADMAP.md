@@ -1179,3 +1179,12 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Confirm latest GitHub Actions run and investigate any Android/Robolectric dependency-resolution failures.
 
 **Implementation:** `81ec568`; **tests:** `205ec10`.
+
+### W10.72A-4 follow-up — zero-direction sentinel safety
+
+- [x] Identify source positive-lives direction result `-1` when `kInt & 7 == 0`.
+- [x] Prevent negative timeline index access and preserve slot-3 ownership on unresolved sentinel.
+- [x] Add regression coverage for failure atomicity.
+- [ ] Trace legacy `gVoid(-1)` and `setAnimation(-1)` behavior before implementing a native sentinel state.
+
+**Fix:** `59841da`; **test:** `1970008`.
