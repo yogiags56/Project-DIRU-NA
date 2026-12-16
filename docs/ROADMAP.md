@@ -1150,7 +1150,7 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [x] Add independent auxiliary animation timeline and active/completion-pending states.
 - [x] Add explicit state-machine handoff API; caller supplies the next hero animation derived from source `cInt()`.
 - [x] Keep slot-3 frame timing bound to its own metadata and add a differing-duration regression fixture.
-- [ ] Represent optional fire-resource availability and reject sentinel 1000 when slot 3 is unavailable.
+- [x] Represent optional fire-resource availability and reject sentinel 1000 when slot 3 is unavailable.
 - [ ] Derive the complete YVoid state transition and `cInt()` result natively.
 - [ ] Wire the separately decoded fire sprite into the production Android resource provider.
 - [ ] Verify CI and all call sites before promoting this milestone.
@@ -1169,3 +1169,13 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI for this milestone and audit remaining YVoid branches.
 
 **Implementation:** `4a7cf78`, `fd3d709`, `c300180`; **tests:** `4f28a67`, `9368589`, `461d289`.
+
+### W10.72A-4 follow-up — auxiliary resource safety
+
+- [x] Treat the separately decoded fire sprite as optional, matching the source's conditional slot-3 construction.
+- [x] Reject sentinel 1000 before mutating hero/auxiliary state if fire metadata is unavailable.
+- [x] Reject a new selector request while slot 3 owns the animation lifecycle or awaits handoff.
+- [x] Add regression tests for missing resource and duplicate selection.
+- [ ] Confirm latest GitHub Actions run and investigate any Android/Robolectric dependency-resolution failures.
+
+**Implementation:** `81ec568`; **tests:** `205ec10`.
