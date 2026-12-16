@@ -119,6 +119,36 @@ public final class HeroAnimationSessionTest {
         assertSame(session.snapshot().animation(),held.animation());
     }
 
+    @Test public void auxiliaryHandoffWithLivesAppliesDirectionAndReturnsSourceEffects(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.select(1000,0,false,false);
+        session.tick(true); session.tick(true); session.tick(true); session.tick(true);
+        HeroAnimationSession.Snapshot result=session.completeAuxiliaryFromSource(3,0xA575);
+        assertFalse(result.auxiliaryActive());
+        assertEquals(4,result.selectedAnimation());
+        assertEquals(4,result.animation().animationIndex());
+        assertEquals(70,result.changeTimer());
+        assertEquals(0x4800,result.flagsToClear());
+        assertEquals(4,result.pendingHandoff().nextHeroAnimation());
+        assertEquals(0xA505,result.pendingHandoff().kIntAfter());
+        assertEquals(0,result.pendingHandoff().lByteAfter());
+        assertEquals(-1,result.pendingHandoff().soundId());
+        assertEquals(40,result.pendingHandoff().bLongOverride());
+    }
+
+    @Test public void auxiliaryHandoffWithNoLivesUsesAnimationTwelveAndDeathEffects(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.select(1000,0,false,false);
+        session.tick(true); session.tick(true); session.tick(true); session.tick(true);
+        HeroAnimationSession.Snapshot result=session.completeAuxiliaryFromSource(0,0xA575);
+        assertEquals(12,result.selectedAnimation());
+        assertEquals(12,result.animation().animationIndex());
+        assertEquals(2,result.pendingHandoff().soundId());
+        assertEquals(80,result.pendingHandoff().aWIntOverride());
+        assertEquals(-1,result.pendingHandoff().bLongOverride());
+        assertEquals(0xA575,result.pendingHandoff().kIntAfter());
+    }
+
     @Test public void environmentOverrideIsAppliedBeforeTimelineSelection(){
         HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
         HeroAnimationSession.Snapshot after=session.select(1,0,true,false);
