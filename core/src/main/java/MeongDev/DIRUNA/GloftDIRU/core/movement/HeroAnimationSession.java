@@ -18,15 +18,26 @@ public final class HeroAnimationSession {
         private final boolean auxiliaryAnimatorRequested;
         private final int flagsToSet;
         private final int changeTimer;
+        private final DemoSpriteAnimationTimeline.State auxiliaryAnimation;
+        private final boolean auxiliaryActive;
+        private final boolean auxiliaryCompletionPending;
+        private final int flagsToClear;
 
         private Snapshot(DemoSpriteAnimationTimeline.State animation,
                 int selectedAnimation, boolean auxiliaryAnimatorRequested,
-                int flagsToSet, int changeTimer) {
+                int flagsToSet, int changeTimer,
+                DemoSpriteAnimationTimeline.State auxiliaryAnimation,
+                boolean auxiliaryActive, boolean auxiliaryCompletionPending,
+                int flagsToClear) {
             this.animation = animation;
             this.selectedAnimation = selectedAnimation;
             this.auxiliaryAnimatorRequested = auxiliaryAnimatorRequested;
             this.flagsToSet = flagsToSet;
             this.changeTimer = changeTimer;
+            this.auxiliaryAnimation = auxiliaryAnimation;
+            this.auxiliaryActive = auxiliaryActive;
+            this.auxiliaryCompletionPending = auxiliaryCompletionPending;
+            this.flagsToClear = flagsToClear;
         }
 
         public DemoSpriteAnimationTimeline.State animation() { return animation; }
@@ -34,6 +45,10 @@ public final class HeroAnimationSession {
         public boolean auxiliaryAnimatorRequested() { return auxiliaryAnimatorRequested; }
         public int flagsToSet() { return flagsToSet; }
         public int changeTimer() { return changeTimer; }
+        public DemoSpriteAnimationTimeline.State auxiliaryAnimation() { return auxiliaryAnimation; }
+        public boolean auxiliaryActive() { return auxiliaryActive; }
+        public boolean auxiliaryCompletionPending() { return auxiliaryCompletionPending; }
+        public int flagsToClear() { return flagsToClear; }
     }
 
     private final DemoSpriteMetadataReader metadata;
@@ -42,6 +57,10 @@ public final class HeroAnimationSession {
     private boolean auxiliaryAnimatorRequested;
     private int flagsToSet;
     private int changeTimer;
+    private DemoSpriteAnimationTimeline.State auxiliaryAnimation;
+    private boolean auxiliaryActive;
+    private boolean auxiliaryCompletionPending;
+    private int flagsToClear;
 
     public HeroAnimationSession(DemoSpriteMetadataReader metadata, int initialAnimation) {
         if (metadata == null) throw new IllegalArgumentException("hero metadata is required");
@@ -67,7 +86,14 @@ public final class HeroAnimationSession {
         }
         auxiliaryAnimatorRequested = result.startAuxiliaryAnimator();
         flagsToSet = result.flagsToSet();
+        flagsToClear = 0;
         changeTimer = result.changeTimer();
+        if (result.startAuxiliaryAnimator()) {
+            auxiliaryAnimation = DemoSpriteAnimationTimeline.initialState(metadata,
+                    result.auxiliaryAnimation());
+            auxiliaryActive = true;
+            auxiliaryCompletionPending = false;
+        }
         if (result.applyToHeroAnimator()) {
             animation = DemoSpriteAnimationTimeline.selectAnimation(
                     metadata, animation, result.selectedAnimation());
@@ -80,10 +106,46 @@ public final class HeroAnimationSession {
      * YVoid gate permits it. Rendering must never call this method.
      */
     public Snapshot tick(boolean eligible) {
+        flagsToClear = 0;
         if (!eligible) return snapshot();
+        if (auxiliaryActive) {
+            // YVoid selects slot 3 while 0x4000 is set. It tests animationEnded
+            // before ticking; completion is handed back to the gameplay state
+            // machine because cInt() derives the next hero animation.
+            if (DemoSpriteAnimationTimeline.animationEnded(metadata, auxiliaryAnimation)) {
+                auxiliaryCompletionPending = true;
+                flagsToClear = 0x4000 | 0x0800;
+                return snapshot();
+            }
+            DemoSpriteAnimationTimeline.Tick auxiliaryTick =
+                    DemoSpriteAnimationTimeline.tick(metadata, auxiliaryAnimation);
+            auxiliaryAnimation = auxiliaryTick.state();
+            return snapshot();
+        }
         DemoSpriteAnimationTimeline.Tick tick =
                 DemoSpriteAnimationTimeline.tick(metadata, animation);
         animation = tick.state();
+        return snapshot();
+    }
+
+    /**
+     * Complete slot-3 handoff after the source animationEnded() condition.
+     * The caller supplies the state-machine result corresponding to source cInt().
+     */
+    public Snapshot completeAuxiliary(int nextHeroAnimation) {
+        if (!auxiliaryActive || !auxiliaryCompletionPending) {
+            throw new IllegalStateException("auxiliary animation has not completed");
+        }
+        animation = DemoSpriteAnimationTimeline.selectAnimation(
+                metadata, animation, nextHeroAnimation);
+        selectedAnimation = nextHeroAnimation;
+        auxiliaryActive = false;
+        auxiliaryCompletionPending = false;
+        auxiliaryAnimatorRequested = false;
+        flagsToSet = 0;
+        flagsToClear = 0x4000 | 0x0800;
+        changeTimer = nextHeroAnimation == animation.animationIndex() ? 0
+                : HeroAnimationSelector.ANIMATION_CHANGE_TIMER;
         return snapshot();
     }
 
@@ -98,13 +160,19 @@ public final class HeroAnimationSession {
                 metadata, animationIndex, frameIndex, frameTime);
         selectedAnimation = animationIndex;
         auxiliaryAnimatorRequested = false;
+        auxiliaryAnimation = null;
+        auxiliaryActive = false;
+        auxiliaryCompletionPending = false;
         flagsToSet = 0;
+        flagsToClear = 0;
         changeTimer = 0;
         return snapshot();
     }
 
     public Snapshot snapshot() {
         return new Snapshot(animation, selectedAnimation,
-                auxiliaryAnimatorRequested, flagsToSet, changeTimer);
+                auxiliaryAnimatorRequested, flagsToSet, changeTimer,
+                auxiliaryAnimation, auxiliaryActive, auxiliaryCompletionPending,
+                flagsToClear);
     }
 }
