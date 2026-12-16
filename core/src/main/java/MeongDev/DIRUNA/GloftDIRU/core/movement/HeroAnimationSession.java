@@ -163,6 +163,42 @@ public final class HeroAnimationSession {
         return snapshot();
     }
 
+    /**
+     * Resolve and apply the exact source cInt() result after slot-3 completion.
+     * The caller supplies the current life count; returned sound/timer/flag
+     * effects are data and must be applied by the owning gameplay session.
+     */
+    public Snapshot completeAuxiliaryFromSource(int lives, int kInt) {
+        if (!auxiliaryActive || !auxiliaryCompletionPending) {
+            throw new IllegalStateException("auxiliary animation has not completed");
+        }
+        HeroAnimationHandoffResolver.Result handoff =
+                HeroAnimationHandoffResolver.resolve(lives, kInt);
+        int previousHeroAnimation = selectedAnimation;
+        if (handoff.applyHeroAnimation()) {
+            animation = DemoSpriteAnimationTimeline.selectAnimation(
+                    metadata, animation, handoff.nextHeroAnimation());
+            selectedAnimation = handoff.nextHeroAnimation();
+        }
+        auxiliaryActive = false;
+        auxiliaryCompletionPending = false;
+        auxiliaryAnimatorRequested = false;
+        flagsToSet = 0;
+        flagsToClear = 0x4000 | 0x0800;
+        changeTimer = handoff.applyHeroAnimation()
+                && handoff.nextHeroAnimation() != previousHeroAnimation
+                ? HeroAnimationSelector.ANIMATION_CHANGE_TIMER : 0;
+        pendingHandoff = handoff;
+        return snapshot();
+    }
+
+    private HeroAnimationHandoffResolver.Result pendingHandoff;
+
+    /** Effects produced by the most recent source cInt handoff, or null. */
+    public HeroAnimationHandoffResolver.Result pendingHandoff() {
+        return pendingHandoff;
+    }
+
     /** Compatibility/demo path; production callers should supply the source gate. */
     public Snapshot tick() {
         return tick(true);
@@ -180,6 +216,7 @@ public final class HeroAnimationSession {
         flagsToSet = 0;
         flagsToClear = 0;
         changeTimer = 0;
+        pendingHandoff = null;
         return snapshot();
     }
 
