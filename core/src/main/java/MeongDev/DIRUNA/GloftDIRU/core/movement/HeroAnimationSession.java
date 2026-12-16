@@ -136,6 +136,7 @@ public final class HeroAnimationSession {
         if (!auxiliaryActive || !auxiliaryCompletionPending) {
             throw new IllegalStateException("auxiliary animation has not completed");
         }
+        int previousHeroAnimation = selectedAnimation;
         animation = DemoSpriteAnimationTimeline.selectAnimation(
                 metadata, animation, nextHeroAnimation);
         selectedAnimation = nextHeroAnimation;
@@ -144,7 +145,7 @@ public final class HeroAnimationSession {
         auxiliaryAnimatorRequested = false;
         flagsToSet = 0;
         flagsToClear = 0x4000 | 0x0800;
-        changeTimer = nextHeroAnimation == animation.animationIndex() ? 0
+        changeTimer = nextHeroAnimation == previousHeroAnimation ? 0
                 : HeroAnimationSelector.ANIMATION_CHANGE_TIMER;
         return snapshot();
     }
