@@ -1188,3 +1188,14 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Trace legacy `gVoid(-1)` and `setAnimation(-1)` behavior before implementing a native sentinel state.
 
 **Fix:** `59841da`; **test:** `1970008`.
+
+### W10.72A-5 — Correct zero-direction handoff sentinel
+
+- [x] Re-trace `YVoid()` common tail and verify it calls `gVoid(n2)` only when `n2 != -1`.
+- [x] Correct the prior mistaken interpretation: `-1` is a no-animation sentinel, not an invalid animation index passed to the animator.
+- [x] Resolver still applies source side effects (clear `kInt & 0x70`, reset `lByte`, set `bLong=40`) while marking hero-animation application false.
+- [x] Complete auxiliary slot handoff without replacing hero animation or starting the animation-change timer.
+- [x] Add regression coverage for zero-direction handoff.
+- [ ] Verify the newest CI run and investigate any unrelated Android/Robolectric dependency-resolution issues.
+
+**Resolver:** `cb6854b`; **session:** `5abffdb`; **test:** `fc2a41e`; **source audit:** `a21e7cb`.
