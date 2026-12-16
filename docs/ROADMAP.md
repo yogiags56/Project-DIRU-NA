@@ -1156,3 +1156,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI and all call sites before promoting this milestone.
 
 **Implementation:** `db203529`, `c18df355`, `dd0ffbe`; **tests:** `7e55c1e`, `ee63be9`.
+
+### W10.72A-4 — Source cInt handoff resolver
+
+- [x] Distinguish no-argument player `cInt()` from unrelated static world-index helper.
+- [x] Model `nByte <= 0`: animation 12, sound 2, `aWInt=80`, preserve `kInt` flags, reset `lByte`.
+- [x] Model `nByte > 0`: direction minus one, clear `kInt & 0x70`, `bLong=40L`, reset `lByte`.
+- [x] Preserve selector invocation for zero direction result (-1).
+- [x] Add pure resolver and regression tests; expose side effects as data from `HeroAnimationSession`.
+- [ ] Apply returned flags, timers and sound effects atomically in a source-equivalent gameplay owner.
+- [ ] Add source life-count and full YVoid state to GameSession.
+- [ ] Verify CI for this milestone and audit remaining YVoid branches.
+
+**Implementation:** `4a7cf78`, `fd3d709`, `c300180`; **tests:** `4f28a67`, `9368589`, `461d289`.
