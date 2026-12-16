@@ -52,6 +52,7 @@ public final class HeroAnimationSession {
     }
 
     private final DemoSpriteMetadataReader metadata;
+    private final DemoSpriteMetadataReader auxiliaryMetadata;
     private DemoSpriteAnimationTimeline.State animation;
     private int selectedAnimation;
     private boolean auxiliaryAnimatorRequested;
@@ -62,10 +63,22 @@ public final class HeroAnimationSession {
     private boolean auxiliaryCompletionPending;
     private int flagsToClear;
 
+    /**
+     * Synthetic-fixture convenience constructor. Production must provide the
+     * separately decoded fire/auxiliary sprite metadata to the three-argument
+     * constructor; the original game loads hero and fire from different chunks.
+     */
     public HeroAnimationSession(DemoSpriteMetadataReader metadata, int initialAnimation) {
-        if (metadata == null) throw new IllegalArgumentException("hero metadata is required");
-        this.metadata = metadata;
-        this.animation = DemoSpriteAnimationTimeline.initialState(metadata, initialAnimation);
+        this(metadata, metadata, initialAnimation);
+    }
+
+    public HeroAnimationSession(DemoSpriteMetadataReader heroMetadata,
+            DemoSpriteMetadataReader auxiliaryMetadata, int initialAnimation) {
+        if (heroMetadata == null) throw new IllegalArgumentException("hero metadata is required");
+        if (auxiliaryMetadata == null) throw new IllegalArgumentException("auxiliary metadata is required");
+        this.metadata = heroMetadata;
+        this.auxiliaryMetadata = auxiliaryMetadata;
+        this.animation = DemoSpriteAnimationTimeline.initialState(heroMetadata, initialAnimation);
         this.selectedAnimation = initialAnimation;
     }
 
@@ -89,7 +102,7 @@ public final class HeroAnimationSession {
         flagsToClear = 0;
         changeTimer = result.changeTimer();
         if (result.startAuxiliaryAnimator()) {
-            auxiliaryAnimation = DemoSpriteAnimationTimeline.initialState(metadata,
+            auxiliaryAnimation = DemoSpriteAnimationTimeline.initialState(auxiliaryMetadata,
                     result.auxiliaryAnimation());
             auxiliaryActive = true;
             auxiliaryCompletionPending = false;
@@ -112,13 +125,13 @@ public final class HeroAnimationSession {
             // YVoid selects slot 3 while 0x4000 is set. It tests animationEnded
             // before ticking; completion is handed back to the gameplay state
             // machine because cInt() derives the next hero animation.
-            if (DemoSpriteAnimationTimeline.animationEnded(metadata, auxiliaryAnimation)) {
+            if (DemoSpriteAnimationTimeline.animationEnded(auxiliaryMetadata, auxiliaryAnimation)) {
                 auxiliaryCompletionPending = true;
                 flagsToClear = 0x4000 | 0x0800;
                 return snapshot();
             }
             DemoSpriteAnimationTimeline.Tick auxiliaryTick =
-                    DemoSpriteAnimationTimeline.tick(metadata, auxiliaryAnimation);
+                    DemoSpriteAnimationTimeline.tick(auxiliaryMetadata, auxiliaryAnimation);
             auxiliaryAnimation = auxiliaryTick.state();
             return snapshot();
         }
