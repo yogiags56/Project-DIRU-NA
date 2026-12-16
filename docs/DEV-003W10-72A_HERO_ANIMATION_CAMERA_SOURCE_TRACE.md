@@ -151,3 +151,21 @@ Native integration committed:
 - Robolectric coordinator test now submits an eligible first tick and an ineligible second tick, asserting the animation state object is unchanged while simulation/frame ticks advance (`538276d120a16f056db355a06da021f45b68348c`).
 
 Important limitation: this is an explicit gate seam, not yet a fully derived source state machine. The caller still supplies the eligibility decision. A native implementation must model all relevant `YVoid()` states and slot-3 lifecycle before it can calculate this boolean itself. The current GameSession does not yet model those legacy states.
+
+## 8. Auxiliary animator resource separation and lifecycle seam
+
+Further source inspection at `i.java:4695–4715` confirms that animator slot 0 and slot 3 do **not** share one sprite resource:
+- slot 0 is constructed from the separately decoded `hero` sprite;
+- slot 3 is constructed from a separately decoded `fireAnimation` sprite when the optional fire chunk is loaded;
+- `YVoid()` selects between these two animator objects using `kInt & 0x4000`.
+
+This exposed an invalid assumption in the first native auxiliary-lifecycle draft: it reused hero metadata for slot 3. Corrected in `c18df355d23421e2a087758ed46d4cbf57aee11e` by adding a constructor that accepts distinct hero and auxiliary metadata. The two-argument constructor remains only as a synthetic-fixture convenience; production integration must pass the independently decoded auxiliary sprite metadata. A regression test using different frame durations was added in `ee63be933a9c24d826e3e28780c6ed8551bb0e0a`.
+
+The native lifecycle currently models:
+- independent slot-3 timeline creation at auxiliary animation 0;
+- slot-3 ticking only when the explicit YVoid eligibility input is true;
+- animation-ended detection before advancing the slot-3 timeline;
+- a pending handoff state and requested clear mask `0x4800`;
+- explicit `completeAuxiliary(nextHeroAnimation)` handoff, leaving selection of the next hero animation to the caller's state-machine result.
+
+Remaining limitation: optional fire-resource availability is not yet represented as a typed capability; caller must not request sentinel 1000 unless slot 3 has been decoded. The complete source state machine, `cInt()` decision, and production resource wiring remain outstanding. No claim of full runtime equivalence is made.
