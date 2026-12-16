@@ -1143,3 +1143,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI for commits `9815b7f`, `801ce49`, and `538276d`.
 
 **Source trace:** [W10.72A Hero Animation & Camera Source Trace](DEV-003W10-72A_HERO_ANIMATION_CAMERA_SOURCE_TRACE.md). This is a cadence-control seam, not a claim that the full legacy state machine is ported.
+
+### W10.72A-3 — Auxiliary animator lifecycle
+
+- [x] Confirm source constructs hero slot 0 and fire slot 3 from separate sprite resources (`i.java:4695–4715`).
+- [x] Add independent auxiliary animation timeline and active/completion-pending states.
+- [x] Add explicit state-machine handoff API; caller supplies the next hero animation derived from source `cInt()`.
+- [x] Keep slot-3 frame timing bound to its own metadata and add a differing-duration regression fixture.
+- [ ] Represent optional fire-resource availability and reject sentinel 1000 when slot 3 is unavailable.
+- [ ] Derive the complete YVoid state transition and `cInt()` result natively.
+- [ ] Wire the separately decoded fire sprite into the production Android resource provider.
+- [ ] Verify CI and all call sites before promoting this milestone.
+
+**Implementation:** `db203529`, `c18df355`, `dd0ffbe`; **tests:** `7e55c1e`, `ee63be9`.
