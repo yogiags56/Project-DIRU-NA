@@ -174,6 +174,21 @@ public final class HeroAnimationSessionTest {
         assertEquals(0xA575,result.pendingHandoff().kIntAfter());
     }
 
+    @Test public void zeroDirectionSentinelFailsBeforeMutatingAuxiliaryOwnership(){
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
+        session.select(1000,0,false,false);
+        session.tick(true); session.tick(true); session.tick(true); session.tick(true);
+        try {
+            session.completeAuxiliaryFromSource(2,0x70);
+            fail("negative source animation sentinel needs explicit timeline support");
+        } catch (UnsupportedOperationException expected) {
+            assertTrue(expected.getMessage().contains("sentinel -1"));
+        }
+        assertTrue(session.snapshot().auxiliaryActive());
+        assertTrue(session.snapshot().auxiliaryCompletionPending());
+        assertEquals(0,session.snapshot().animation().animationIndex());
+    }
+
     @Test public void environmentOverrideIsAppliedBeforeTimelineSelection(){
         HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
         HeroAnimationSession.Snapshot after=session.select(1,0,true,false);
