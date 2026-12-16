@@ -55,7 +55,9 @@ public final class HeroAnimationHandoffResolver {
     /**
      * Source cInt(): when lives are depleted, choose animation 12, play sound
      * 2 and set aWInt=80. Otherwise choose direction-1, clear kInt mask 0x70,
-     * and set bLong=40. Both branches reset lByte to zero.
+     * and set bLong=40. A computed animation -1 is a no-animation sentinel:
+     * YVoid() skips gVoid() when its next-animation value is -1. Both
+     * branches reset lByte to zero.
      */
     public static Result resolve(int lives, int kInt) {
         if (lives <= 0) {
@@ -63,7 +65,7 @@ public final class HeroAnimationHandoffResolver {
                     LIFE_DEPLETED_SOUND, LIFE_DEPLETED_TIMER, -1);
         }
         int animation = (kInt & DIRECTION_MASK) - 1;
-        return new Result(animation, true,
+        return new Result(animation, animation != -1,
                 kInt & ~CLEAR_MOVEMENT_FLAGS_MASK, 0,
                 NO_SOUND, -1, RETURN_TIMER);
     }
