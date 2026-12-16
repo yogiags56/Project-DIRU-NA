@@ -177,7 +177,7 @@ Pinned source remains `i.java` at `215c71d04057d66a1b08419b1a4b1043ae3e0881`. Th
 Confirmed behavior after the auxiliary animator finishes:
 - If `nByte <= 0`: return hero animation 12, play sound 2, set `aWInt=80`; do not clear `kInt & 0x70`; then reset `lByte=0`.
 - If `nByte > 0`: return `(kInt & 0x7) - 1`, clear `kInt & 0x70`, set `bLong=40L`; then reset `lByte=0`.
-- The returned animation is passed into `gVoid(n2)` by the common `YVoid()` tail, including the zero-direction result `-1`. The selector call is not skipped merely because the computed direction result is -1; that call can still be meaningful for selector-side state/timer semantics.
+- The common `YVoid()` tail calls `gVoid(n2)` only when `n2 != -1`. Therefore, the zero-direction result `-1` skips hero selector invocation entirely. It is a no-animation sentinel, not an invalid animation-table index.
 
 Native implementation:
 - Added pure `HeroAnimationHandoffResolver.resolve(lives, kInt)` with explicit animation, flag, sound and timer effects (`4a7cf78355a3f587ea997e1e650db9304dbd1251`).
@@ -192,10 +192,10 @@ Source `gVoid(int)` accesses slot 3 directly when selector result is 1000 (`i.ja
 
 The source's slot-3 completion gate is evaluated before the slot-3 tick. Native tests use a synthetic metadata fixture with distinct frame durations to ensure the auxiliary clock uses its own resource metadata. The handoff resolver returns effects as immutable data; sound playback, `aWInt`, `bLong`, `kInt`, and `lByte` remain the responsibility of a future source-equivalent gameplay state owner.
 
-## 11. Zero-direction handoff sentinel limitation
+## 11. Zero-direction handoff sentinel — corrected source interpretation
 
-The positive-lives branch of player `cInt()` can return `-1` when `kInt & 0x7 == 0`. Source `YVoid()` still passes this value to `gVoid(-1)`. The current `DemoSpriteAnimationTimeline` represents only non-negative animation-table indices, so directly applying -1 would cause invalid metadata indexing and is not a valid native implementation.
+The positive-lives branch of player `cInt()` can return `-1` when `kInt & 0x7 == 0`. A second read of the common `YVoid()` tail at `i.java:11715–11720` corrects the earlier interpretation: the source invokes `gVoid(n2)` only when `n2 != -1`. Thus `-1` is an explicit no-animation sentinel; it is **not** passed to `setAnimation(-1)`, and it must not be clamped to animation 0.
 
-A defensive guard was added to `HeroAnimationSession.completeAuxiliaryFromSource()`: when the resolver returns -1, it throws an explicit `UnsupportedOperationException` **before** changing hero or auxiliary ownership. Regression coverage verifies that slot 3 remains active and completion-pending, and the hero timeline is unchanged (`59841da0ffaa7bb51355b227787606dc105e8af5`, `1970008a8e07e2beb826b681e74036414db983b2`).
+Native resolver behavior is now corrected: it still clears `kInt & 0x70`, resets `lByte`, and returns `bLong=40`, but marks `applyHeroAnimation=false` for the -1 result. `HeroAnimationSession` completes slot-3 ownership handoff without replacing the hero timeline or starting the animation-change timer. Regression tests cover this exact path (`cb6854b08fee163bae903e8191b21925843d5e34`, `88c9bb04e9892b1a1e57912757187d6f0b605a66`, `5abffdb023cb9612e260c5447a72282bb43aa489`).
 
-This is deliberately a fail-closed boundary, not full source parity. Next work must inspect the selector's default branch for input -1 and decide whether the native model needs a separate invalid/no-animation state or must reproduce the legacy animator's handling of a negative animation ID. Do not clamp -1 to 0 or silently suppress the selector call.
+The earlier fail-closed guard and test (`59841da0ffaa7bb51355b227787606dc105e8af5`, `1970008a8e07e2beb826b681e74036414db983b2`) are superseded by this correction. The selector call is skipped exactly as the source does.
