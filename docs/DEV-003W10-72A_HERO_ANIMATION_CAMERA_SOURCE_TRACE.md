@@ -191,3 +191,11 @@ Important boundaries: the resolver does not play sound or mutate GameSession. Th
 Source `gVoid(int)` accesses slot 3 directly when selector result is 1000 (`i.java:9219–9222`). Slot 3 is only constructed when the optional fire chunk is loaded (`i.java:4705–4715`). The native session therefore now accepts a nullable auxiliary metadata resource and rejects a sentinel-1000 request before changing hero state if the fire resource is unavailable (`81ec568607c4d31155116dbcc4bd80ffb47c129f`). It also rejects a new hero selection while the auxiliary animator is active or awaiting handoff, avoiding accidental replacement of slot 3's ownership. Regression tests cover both cases (`205ec1013d33ba0984eff2b4bbd820975f697118`).
 
 The source's slot-3 completion gate is evaluated before the slot-3 tick. Native tests use a synthetic metadata fixture with distinct frame durations to ensure the auxiliary clock uses its own resource metadata. The handoff resolver returns effects as immutable data; sound playback, `aWInt`, `bLong`, `kInt`, and `lByte` remain the responsibility of a future source-equivalent gameplay state owner.
+
+## 11. Zero-direction handoff sentinel limitation
+
+The positive-lives branch of player `cInt()` can return `-1` when `kInt & 0x7 == 0`. Source `YVoid()` still passes this value to `gVoid(-1)`. The current `DemoSpriteAnimationTimeline` represents only non-negative animation-table indices, so directly applying -1 would cause invalid metadata indexing and is not a valid native implementation.
+
+A defensive guard was added to `HeroAnimationSession.completeAuxiliaryFromSource()`: when the resolver returns -1, it throws an explicit `UnsupportedOperationException` **before** changing hero or auxiliary ownership. Regression coverage verifies that slot 3 remains active and completion-pending, and the hero timeline is unchanged (`59841da0ffaa7bb51355b227787606dc105e8af5`, `1970008a8e07e2beb826b681e74036414db983b2`).
+
+This is deliberately a fail-closed boundary, not full source parity. Next work must inspect the selector's default branch for input -1 and decide whether the native model needs a separate invalid/no-animation state or must reproduce the legacy animator's handling of a negative animation ID. Do not clamp -1 to 0 or silently suppress the selector call.
