@@ -184,6 +184,14 @@ public final class HeroAnimationSession {
         HeroAnimationHandoffResolver.Result handoff =
                 HeroAnimationHandoffResolver.resolve(lives, kInt);
         int previousHeroAnimation = selectedAnimation;
+        if (handoff.applyHeroAnimation() && handoff.nextHeroAnimation() < 0) {
+            // Source gVoid(-1) is a real selector call, but the current
+            // deterministic timeline model only represents non-negative
+            // animation table indices. Fail before changing slot ownership;
+            // model this legacy sentinel explicitly in a later milestone.
+            throw new UnsupportedOperationException(
+                    "source cInt produced animation sentinel -1; timeline representation is pending");
+        }
         if (handoff.applyHeroAnimation()) {
             animation = DemoSpriteAnimationTimeline.selectAnimation(
                     metadata, animation, handoff.nextHeroAnimation());
