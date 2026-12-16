@@ -174,19 +174,21 @@ public final class HeroAnimationSessionTest {
         assertEquals(0xA575,result.pendingHandoff().kIntAfter());
     }
 
-    @Test public void zeroDirectionSentinelFailsBeforeMutatingAuxiliaryOwnership(){
+    @Test public void zeroDirectionHandoffClearsAuxiliaryWithoutChangingHeroAnimation(){
         HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
         session.select(1000,0,false,false);
         session.tick(true); session.tick(true); session.tick(true); session.tick(true);
-        try {
-            session.completeAuxiliaryFromSource(2,0x70);
-            fail("negative source animation sentinel needs explicit timeline support");
-        } catch (UnsupportedOperationException expected) {
-            assertTrue(expected.getMessage().contains("sentinel -1"));
-        }
-        assertTrue(session.snapshot().auxiliaryActive());
-        assertTrue(session.snapshot().auxiliaryCompletionPending());
-        assertEquals(0,session.snapshot().animation().animationIndex());
+        HeroAnimationSession.Snapshot result=session.completeAuxiliaryFromSource(2,0x70);
+        assertFalse(result.auxiliaryActive());
+        assertFalse(result.auxiliaryCompletionPending());
+        assertEquals(0,result.selectedAnimation());
+        assertEquals(0,result.animation().animationIndex());
+        assertFalse(result.pendingHandoff().applyHeroAnimation());
+        assertEquals(-1,result.pendingHandoff().nextHeroAnimation());
+        assertEquals(0,result.pendingHandoff().kIntAfter() & 0x70);
+        assertEquals(0,result.pendingHandoff().lByteAfter());
+        assertEquals(40,result.pendingHandoff().bLongOverride());
+        assertEquals(0,result.changeTimer());
     }
 
     @Test public void environmentOverrideIsAppliedBeforeTimelineSelection(){
