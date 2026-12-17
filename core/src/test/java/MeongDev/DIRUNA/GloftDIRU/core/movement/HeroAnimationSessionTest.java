@@ -238,6 +238,22 @@ public final class HeroAnimationSessionTest {
         assertEquals(-1,session.pendingSoundId());
     }
 
+    @Test public void attachedLegacyStateCannotBeBypassedByCompatibilityHandoff(){
+        HeroLegacyState initial=new HeroLegacyState(2,0x71,0,0,5,99L);
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),metadata(),0,initial);
+        session.select(1000,0,false,false);
+        session.tick(true); session.tick(true); session.tick(true); session.tick(true);
+        try {
+            session.completeAuxiliaryFromSource(0,0x71);
+            fail("attached legacy state must remain authoritative");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("attached legacy state is authoritative"));
+        }
+        assertTrue(session.snapshot().auxiliaryActive());
+        assertTrue(session.snapshot().auxiliaryCompletionPending());
+        assertSame(initial,session.legacyState());
+    }
+
     @Test public void attachedHandoffRequiresPendingAuxiliaryCompletion(){
         HeroLegacyState initial=new HeroLegacyState(1,0x71,0,0,5,99L);
         HeroAnimationSession session=new HeroAnimationSession(metadata(),metadata(),0,initial);
