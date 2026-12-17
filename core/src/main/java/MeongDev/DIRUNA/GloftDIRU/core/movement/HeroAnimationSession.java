@@ -62,6 +62,8 @@ public final class HeroAnimationSession {
     private boolean auxiliaryActive;
     private boolean auxiliaryCompletionPending;
     private int flagsToClear;
+    private HeroLegacyState legacyState;
+    private int pendingSoundId = HeroAnimationHandoffResolver.NO_SOUND;
 
     /**
      * Synthetic-fixture convenience constructor. Production must provide the
@@ -74,6 +76,12 @@ public final class HeroAnimationSession {
 
     public HeroAnimationSession(DemoSpriteMetadataReader heroMetadata,
             DemoSpriteMetadataReader auxiliaryMetadata, int initialAnimation) {
+        this(heroMetadata, auxiliaryMetadata, initialAnimation, null);
+    }
+
+    public HeroAnimationSession(DemoSpriteMetadataReader heroMetadata,
+            DemoSpriteMetadataReader auxiliaryMetadata, int initialAnimation,
+            HeroLegacyState initialLegacyState) {
         if (heroMetadata == null) throw new IllegalArgumentException("hero metadata is required");
         // The original game loads the fire chunk conditionally. A null
         // auxiliary metadata value therefore means slot 3 is unavailable.
@@ -81,6 +89,7 @@ public final class HeroAnimationSession {
         this.auxiliaryMetadata = auxiliaryMetadata;
         this.animation = DemoSpriteAnimationTimeline.initialState(heroMetadata, initialAnimation);
         this.selectedAnimation = initialAnimation;
+        this.legacyState = initialLegacyState;
     }
 
     /**
@@ -200,10 +209,57 @@ public final class HeroAnimationSession {
                 && handoff.nextHeroAnimation() != previousHeroAnimation
                 ? HeroAnimationSelector.ANIMATION_CHANGE_TIMER : 0;
         pendingHandoff = handoff;
+        pendingSoundId = handoff.soundId();
         return snapshot();
     }
 
     private HeroAnimationHandoffResolver.Result pendingHandoff;
+
+    /** Attach the immutable source-backed hero fields used by cInt(). */
+    public void attachLegacyState(HeroLegacyState state) {
+        if (state == null) throw new IllegalArgumentException("legacy state is required");
+        legacyState = state;
+    }
+
+    /**
+     * Complete auxiliary handoff from the attached source-state projection.
+     * The new field state is committed only after animation selection succeeds.
+     */
+    public Snapshot completeAuxiliaryFromAttachedSourceState() {
+        if (!auxiliaryActive || !auxiliaryCompletionPending) {
+            throw new IllegalStateException("auxiliary animation has not completed");
+        }
+        if (legacyState == null) {
+            throw new IllegalStateException("legacy hero state is not attached");
+        }
+        HeroAnimationHandoffResolver.Result handoff =
+                HeroAnimationHandoffResolver.resolve(legacyState.lives(), legacyState.kInt());
+        HeroLegacyState.AppliedHandoff applied = legacyState.apply(handoff);
+        int previousAnimation = selectedAnimation;
+        if (handoff.applyHeroAnimation()) {
+            animation = DemoSpriteAnimationTimeline.selectAnimation(
+                    metadata, animation, handoff.nextHeroAnimation());
+            selectedAnimation = handoff.nextHeroAnimation();
+        }
+        legacyState = applied.state();
+        auxiliaryActive = false;
+        auxiliaryCompletionPending = false;
+        auxiliaryAnimatorRequested = false;
+        flagsToSet = 0;
+        flagsToClear = 0x4000 | 0x0800;
+        changeTimer = handoff.applyHeroAnimation()
+                && selectedAnimation != previousAnimation
+                ? HeroAnimationSelector.ANIMATION_CHANGE_TIMER : 0;
+        pendingHandoff = handoff;
+        pendingSoundId = applied.soundId();
+        return snapshot();
+    }
+
+    /** Sound effect produced by the most recent attached-state handoff, or -1. */
+    public int pendingSoundId() { return pendingSoundId; }
+
+    /** Current immutable legacy hero-state projection, or null if not attached. */
+    public HeroLegacyState legacyState() { return legacyState; }
 
     /** Effects produced by the most recent source cInt handoff, or null. */
     public HeroAnimationHandoffResolver.Result pendingHandoff() {
@@ -228,6 +284,7 @@ public final class HeroAnimationSession {
         flagsToClear = 0;
         changeTimer = 0;
         pendingHandoff = null;
+        pendingSoundId = HeroAnimationHandoffResolver.NO_SOUND;
         return snapshot();
     }
 
