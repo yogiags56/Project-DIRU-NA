@@ -23,6 +23,74 @@ public final class HeroAnimationSessionTest {
         return DemoSpriteMetadataReader.parse(o.toByteArray());
     }
 
+    @Test public void fullSnapshotRestorePreservesActiveAuxiliaryTimelineAndHeroClock(){
+        HeroAnimationSession original=new HeroAnimationSession(metadata(),metadata(3),0,
+                new HeroLegacyState(2,0x71,4,0,8,40L));
+        original.tick(true);
+        original.select(1000,0,false,false);
+        original.tick(true);
+        original.tick(true);
+        HeroAnimationSession.Snapshot saved=original.snapshot();
+
+        HeroAnimationSession restored=new HeroAnimationSession(metadata(),metadata(3),0);
+        HeroAnimationSession.Snapshot result=restored.restore(saved);
+        assertTrue(result.auxiliaryActive());
+        assertFalse(result.auxiliaryCompletionPending());
+        assertEquals(saved.animation().frameTime(),result.animation().frameTime());
+        assertEquals(saved.auxiliaryAnimation().frameTime(),result.auxiliaryAnimation().frameTime());
+        assertEquals(2,result.legacyState().lives());
+        assertEquals(0x71,result.legacyState().kInt());
+        assertSame(saved.pendingHandoff(),result.pendingHandoff());
+        HeroAnimationSession.Snapshot held=restored.tick(false);
+        assertEquals(result.auxiliaryAnimation().frameTime(),held.auxiliaryAnimation().frameTime());
+    }
+
+    @Test public void fullSnapshotRestorePreservesPendingHandoffAndSoundEffect(){
+        HeroAnimationSession original=new HeroAnimationSession(metadata(),metadata(),0,
+                new HeroLegacyState(0,0x71,3,0,5,99L));
+        original.select(1000,0,false,false);
+        original.tick(true); original.tick(true); original.tick(true); original.tick(true);
+        original.completeAuxiliaryFromAttachedSourceState();
+        HeroAnimationSession.Snapshot saved=original.snapshot();
+
+        HeroAnimationSession restored=new HeroAnimationSession(metadata(),metadata(),0);
+        HeroAnimationSession.Snapshot result=restored.restore(saved);
+        assertFalse(result.auxiliaryActive());
+        assertFalse(result.auxiliaryCompletionPending());
+        assertEquals(12,result.selectedAnimation());
+        assertEquals(0, result.legacyState().lives());
+        assertEquals(2,result.pendingSoundId());
+        assertEquals(2,restored.pendingSoundId());
+        assertEquals(80,result.legacyState().aWInt());
+    }
+
+    @Test public void fullSnapshotRestoreIsAtomicWhenAuxiliaryResourceIsUnavailable(){
+        HeroAnimationSession original=new HeroAnimationSession(metadata(),metadata(),0);
+        original.select(1000,0,false,false);
+        HeroAnimationSession.Snapshot saved=original.snapshot();
+        HeroAnimationSession target=new HeroAnimationSession(metadata(),null,1);
+        DemoSpriteAnimationTimeline.State before=target.snapshot().animation();
+        try {
+            target.restore(saved);
+            fail("restore must reject missing auxiliary metadata");
+        } catch (IllegalStateException expected) { }
+        assertSame(before,target.snapshot().animation());
+        assertEquals(1,target.snapshot().selectedAnimation());
+        assertFalse(target.snapshot().auxiliaryActive());
+    }
+
+    @Test public void fullSnapshotRestorePreservesCompletionPendingBoundary(){
+        HeroAnimationSession original=new HeroAnimationSession(metadata(),metadata(),0);
+        original.select(1000,0,false,false);
+        original.tick(true); original.tick(true); original.tick(true); original.tick(true);
+        assertTrue(original.snapshot().auxiliaryCompletionPending());
+        HeroAnimationSession restored=new HeroAnimationSession(metadata(),metadata(),0);
+        HeroAnimationSession.Snapshot result=restored.restore(original.snapshot());
+        assertTrue(result.auxiliaryActive());
+        assertTrue(result.auxiliaryCompletionPending());
+        assertEquals(0x4800,result.flagsToClear());
+    }
+
     @Test public void selectorResultChangesTimelineAndRestartsFrameClock(){
         HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
         session.tick();
