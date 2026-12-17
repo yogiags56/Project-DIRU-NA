@@ -119,6 +119,54 @@ public final class GameSessionTest {
         assertTrue(failure[0] instanceof IllegalStateException);
     }
 
+    @Test public void pauseFreezesSimulationTickAndMovementInterpolation() {
+        GameSession session=new GameSession(stage(),1,1,
+                (s,fx,fy,tx,ty)->GameSession.MoveDecision.ACCEPTED);
+        session.tick(LegacyInputMasks.RIGHT,context());
+        GameplayRenderSnapshot before=session.renderSnapshot();
+        session.pause();
+        assertTrue(session.isPaused());
+        for(int i=0;i<5;i++) {
+            assertEquals(GameSession.TickKind.PAUSED,session.tick(0,context()).kind());
+        }
+        assertEquals(before.simulationTick(),session.renderSnapshot().simulationTick());
+        assertEquals(before.player().interpolationProgress(),
+                session.renderSnapshot().player().interpolationProgress());
+        assertEquals(before.player().tileX(),session.renderSnapshot().player().tileX());
+    }
+
+    @Test public void repeatedPauseAndResumeAreIdempotentAndResumeAdvancesOnce() {
+        GameSession session=new GameSession(stage(),1,1,
+                (s,fx,fy,tx,ty)->GameSession.MoveDecision.ACCEPTED);
+        session.tick(LegacyInputMasks.RIGHT,context());
+        session.pause();
+        session.pause();
+        assertEquals(GameSession.TickKind.PAUSED,session.tick(0,context()).kind());
+        session.resume();
+        session.resume();
+        assertFalse(session.isPaused());
+        assertEquals(GameSession.TickKind.MOVEMENT_ADVANCED,session.tick(0,context()).kind());
+        assertEquals(2,session.renderSnapshot().simulationTick());
+        assertEquals(12,session.renderSnapshot().player().interpolationProgress());
+    }
+
+    @Test public void pauseAndResumeMustRunOnOwnerThread() throws Exception {
+        GameSession session=new GameSession(stage(),1,1,null);
+        final Throwable[] pauseFailure={null};
+        Thread pauseThread=new Thread(()->{
+            try { session.pause(); } catch(Throwable t) { pauseFailure[0]=t; }
+        });
+        pauseThread.start(); pauseThread.join();
+        assertTrue(pauseFailure[0] instanceof IllegalStateException);
+        final Throwable[] resumeFailure={null};
+        Thread resumeThread=new Thread(()->{
+            try { session.resume(); } catch(Throwable t) { resumeFailure[0]=t; }
+        });
+        resumeThread.start(); resumeThread.join();
+        assertTrue(resumeFailure[0] instanceof IllegalStateException);
+        assertFalse(session.isPaused());
+    }
+
     @Test public void ownerThreadRestrictionRejectsCrossThreadMutation() throws Exception {
         GameSession session=new GameSession(stage(),1,1,(s,fx,fy,tx,ty)->GameSession.MoveDecision.ACCEPTED);
         final Throwable[] failure={null};
