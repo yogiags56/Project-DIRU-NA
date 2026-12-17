@@ -1212,3 +1212,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Integrate this projection into `GameSession` with one owner-thread update and atomic flag/timer/effect consumption.
 
 **Implementation:** `26f5d6b`, `a87a2c0`, `bc79eb1`; **tests:** `21ca71e`, `df22d45`, `bf5d27b`, `825dd0d`.
+
+### W10.72A-7 — GameSession-owned hero handoff
+
+- [x] Add owner-thread attachment/access for the immutable `HeroLegacyState` projection in `GameSession`.
+- [x] Add a single GameSession-owned auxiliary completion entry point that attaches the authoritative state to `HeroAnimationSession`, consumes the cInt handoff once, and commits the returned state.
+- [x] Return sound ID as an immutable effect result; keep playback outside the core.
+- [x] Cover positive-lives handoff, depleted-lives/death handoff, missing-state fail-closed behavior, and owner-thread enforcement.
+- [x] Verify repeated completion is rejected after the auxiliary animator is consumed.
+- [ ] Verify CI for the latest commit; add coordinator integration only after the source tick/cadence and pause lifecycle are explicit.
+
+**Implementation:** `e5182da`; **tests:** `ef31c7d`.
+
+**Boundary:** this attaches only the audited hero handoff projection. It is not yet a complete player state machine, does not derive the source YVoid eligibility gate, and does not establish original tick frequency or audio playback timing.
