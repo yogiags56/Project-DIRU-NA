@@ -97,5 +97,29 @@ public final class AndroidGameplayRuntimeCoordinatorTest {
         assertEquals(2,second.frame().simulationTick());
         assertEquals(12,second.gameplay().player().interpolationProgress());
         assertSame(second.frame(),view.submittedFrame());
+
+        coordinator.pause();
+        AndroidGameplayRuntimeCoordinator.Update paused=coordinator.tickAndPublish(
+                "stage:runtime",LegacyInputMasks.DOWN,input(),resource,
+                0,0,16,16,-1,-1,new int[0],new int[0],0,
+                Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                Collections.emptyList(),0,0,true);
+        assertEquals(GameSession.TickKind.PAUSED,paused.simulation().kind());
+        assertEquals(second.gameplay().simulationTick(),paused.gameplay().simulationTick());
+        assertSame(second.heroAnimation().animation(),paused.heroAnimation().animation());
+        assertEquals(second.frame().simulationTick(),paused.frame().simulationTick());
+
+        coordinator.resume();
+        AndroidGameplayRuntimeCoordinator.Update resumed=coordinator.tickAndPublish(
+                "stage:runtime",0,input(),resource,
+                0,0,16,16,-1,-1,new int[0],new int[0],0,
+                Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                Collections.emptyList(),0,0,true);
+        assertEquals(GameSession.TickKind.MOVEMENT_ADVANCED,resumed.simulation().kind());
+        assertEquals(paused.gameplay().simulationTick()+1,resumed.gameplay().simulationTick());
+        assertSame(paused.heroAnimation().animation(),resumed.heroAnimation().animation());
+        assertEquals(resumed.gameplay().simulationTick(),resumed.frame().simulationTick());
     }
 }
