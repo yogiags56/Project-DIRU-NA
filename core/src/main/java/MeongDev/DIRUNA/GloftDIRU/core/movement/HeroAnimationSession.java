@@ -278,6 +278,17 @@ public final class HeroAnimationSession {
     /** Sound effect produced by the most recent attached-state handoff, or -1. */
     public int pendingSoundId() { return pendingSoundId; }
 
+    /**
+     * Consume the pending sound event exactly once. The event is cleared before
+     * returning so a later snapshot/restore cannot replay an already dispatched
+     * effect. Playback remains the responsibility of the platform audio layer.
+     */
+    public int consumePendingSoundId() {
+        int soundId = pendingSoundId;
+        pendingSoundId = HeroAnimationHandoffResolver.NO_SOUND;
+        return soundId;
+    }
+
     /** Current immutable legacy hero-state projection, or null if not attached. */
     public HeroLegacyState legacyState() { return legacyState; }
 
