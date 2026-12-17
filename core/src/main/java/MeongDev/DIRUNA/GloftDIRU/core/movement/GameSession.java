@@ -94,6 +94,7 @@ public final class GameSession {
     public static final class HeroHandoffResult {
         private final HeroAnimationSession.Snapshot animation;
         private final int soundId;
+        private boolean soundConsumed;
         private HeroHandoffResult(HeroAnimationSession.Snapshot animation, int soundId) {
             this.animation = animation;
             this.soundId = soundId;
@@ -101,6 +102,12 @@ public final class GameSession {
         public HeroAnimationSession.Snapshot animation() { return animation; }
         /** -1 means no sound event was produced. */
         public int soundId() { return soundId; }
+        /** Return the sound event once; subsequent reads return NO_SOUND. */
+        public int consumeSoundId() {
+            if (soundConsumed) return HeroAnimationHandoffResolver.NO_SOUND;
+            soundConsumed = true;
+            return soundId;
+        }
     }
 
     /** Attach the current source-backed hero field projection on the owner thread. */
@@ -136,7 +143,7 @@ public final class GameSession {
             throw new IllegalStateException("hero animation handoff did not return legacy state");
         }
         heroLegacyState = committed;
-        return new HeroHandoffResult(animation, animationSession.pendingSoundId());
+        return new HeroHandoffResult(animation, animationSession.consumePendingSoundId());
     }
 
     /**
