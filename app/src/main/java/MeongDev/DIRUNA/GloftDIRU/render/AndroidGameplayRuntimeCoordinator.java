@@ -76,7 +76,8 @@ public final class AndroidGameplayRuntimeCoordinator {
         if(heroResource==null)throw new IllegalArgumentException("hero resource is required");
         GameSession.TickResult simulation=gameSession.tick(heldKeyMask,inputContext);
         GameplayRenderSnapshot gameplay=gameSession.renderSnapshot();
-        HeroAnimationSession.Snapshot animation=heroAnimationSession.tick(heroAnimationTickEligible);
+        HeroAnimationSession.Snapshot animation=heroAnimationSession.tick(
+                heroAnimationTickEligible && !gameSession.isPaused());
         AndroidGameplaySceneFrame frame=publisher.publishWithHero(
                 stageContextId,gameplay,animation,heroResource,
                 stageOriginPixelX,stageOriginPixelY,tileWidthPixels,tileHeightPixels,
@@ -86,6 +87,18 @@ public final class AndroidGameplayRuntimeCoordinator {
         if(frame.simulationTick()!=gameplay.simulationTick())
             throw new IllegalStateException("published frame tick does not match gameplay snapshot");
         return new Update(simulation,gameplay,animation,frame);
+    }
+
+    /** Pause simulation and suppress hero animator ticks until resumed. */
+    public synchronized void pause() {
+        assertOwnerThread();
+        gameSession.pause();
+    }
+
+    /** Resume from the retained simulation and animator state. */
+    public synchronized void resume() {
+        assertOwnerThread();
+        gameSession.resume();
     }
 
     private void assertOwnerThread(){
