@@ -1199,3 +1199,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify the newest CI run and investigate any unrelated Android/Robolectric dependency-resolution issues.
 
 **Resolver:** `cb6854b`; **session:** `5abffdb`; **test:** `fc2a41e`; **source audit:** `a21e7cb`.
+
+### W10.72A-6 — Attached legacy hero handoff state
+
+- [x] Add immutable `HeroLegacyState` projection for lives, `kInt`, `lByte`, hero animation, `aWInt`, and `bLong`.
+- [x] Add atomic handoff application that returns audio as an effect instead of playing it inside core.
+- [x] Attach legacy state to `HeroAnimationSession` and provide an attached-state auxiliary completion path.
+- [x] Make attached state authoritative: reject the deprecated explicit lives/flags adapter when state is attached.
+- [x] Add tests for positive lives, depleted lives, zero direction, and handoff preconditions.
+- [x] Fix CI compile error where legacy tests read `pendingHandoff()` from `Snapshot` rather than from `HeroAnimationSession`.
+- [ ] Confirm latest CI run #1459 on commit `825dd0d`; verify core tests, Android storage tests, and debug APK assembly.
+- [ ] Integrate this projection into `GameSession` with one owner-thread update and atomic flag/timer/effect consumption.
+
+**Implementation:** `26f5d6b`, `a87a2c0`, `bc79eb1`; **tests:** `21ca71e`, `df22d45`, `bf5d27b`, `825dd0d`.
