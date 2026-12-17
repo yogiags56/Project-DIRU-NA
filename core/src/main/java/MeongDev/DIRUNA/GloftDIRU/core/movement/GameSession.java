@@ -17,7 +17,7 @@ public final class GameSession {
         /** Must be a pure observation. The session commits coordinates only for ACCEPTED. */
         MoveDecision evaluate(StageGrid stage, int fromX, int fromY, int toX, int toY);
     }
-    public enum TickKind { MOVEMENT_STARTED, MOVEMENT_ADVANCED, BLOCKED, UNSUPPORTED, NO_ACTION, INPUT_ACTION_UNSUPPORTED }
+    public enum TickKind { PAUSED, MOVEMENT_STARTED, MOVEMENT_ADVANCED, BLOCKED, UNSUPPORTED, NO_ACTION, INPUT_ACTION_UNSUPPORTED }
     public static final class TickResult {
         private final TickKind kind; private final LegacyInputDispatcher.Kind inputKind;
         private TickResult(TickKind kind, LegacyInputDispatcher.Kind inputKind) { this.kind=kind; this.inputKind=inputKind; }
@@ -32,6 +32,7 @@ public final class GameSession {
     private int tileX, tileY, pendingDirection;
     private long simulationTick;
     private HeroLegacyState heroLegacyState;
+    private boolean paused;
     private volatile GameplayRenderSnapshot renderSnapshot;
 
     public GameSession(StageGrid stage, int spawnX, int spawnY, MoveAcceptancePolicy movePolicy) {
@@ -46,6 +47,7 @@ public final class GameSession {
     public TickResult tick(int heldKeyMask, LegacyInputDispatcher.Context context) {
         assertOwnerThread();
         if (context == null) throw new IllegalArgumentException("input context is required");
+        if (paused) return new TickResult(TickKind.PAUSED, null);
         simulationTick++;
         if (interpolation.isActive()) {
             interpolation.advanceOneUpdate();
@@ -88,6 +90,23 @@ public final class GameSession {
         interpolation.beginAcceptedMove(pendingDirection);
         publishSnapshot();
         return new TickResult(TickKind.MOVEMENT_STARTED, input.kind());
+    }
+
+    /** Pause simulation for a host lifecycle transition; repeated calls are harmless. */
+    public void pause() {
+        assertOwnerThread();
+        paused = true;
+    }
+
+    /** Resume simulation; the next tick advances exactly once from the retained state. */
+    public void resume() {
+        assertOwnerThread();
+        paused = false;
+    }
+
+    public boolean isPaused() {
+        assertOwnerThread();
+        return paused;
     }
 
     /** Immutable result of a GameSession-owned auxiliary-animation handoff. */
