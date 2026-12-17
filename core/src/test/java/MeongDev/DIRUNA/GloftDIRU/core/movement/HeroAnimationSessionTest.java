@@ -191,6 +191,64 @@ public final class HeroAnimationSessionTest {
         assertEquals(0,result.changeTimer());
     }
 
+    @Test public void attachedLegacyStateCommitsPositiveLivesHandoffAndEffects(){
+        HeroLegacyState initial=new HeroLegacyState(3,0xA575,9,0,5,99L);
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),metadata(),0,initial);
+        session.select(1000,0,false,false);
+        session.tick(true); session.tick(true); session.tick(true); session.tick(true);
+        HeroAnimationSession.Snapshot result=session.completeAuxiliaryFromAttachedSourceState();
+        HeroLegacyState after=session.legacyState();
+        assertFalse(result.auxiliaryActive());
+        assertEquals(4,result.selectedAnimation());
+        assertEquals(0xA505,after.kInt());
+        assertEquals(0,after.lByte());
+        assertEquals(4,after.heroAnimation());
+        assertEquals(40L,after.bLong());
+        assertEquals(5,after.aWInt());
+        assertEquals(-1,session.pendingSoundId());
+    }
+
+    @Test public void attachedLegacyStateCommitsDeathEffectsOnHandoff(){
+        HeroLegacyState initial=new HeroLegacyState(0,0xA575,9,0,5,99L);
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),metadata(),0,initial);
+        session.select(1000,0,false,false);
+        session.tick(true); session.tick(true); session.tick(true); session.tick(true);
+        session.completeAuxiliaryFromAttachedSourceState();
+        HeroLegacyState after=session.legacyState();
+        assertEquals(12,after.heroAnimation());
+        assertEquals(12,session.snapshot().animation().animationIndex());
+        assertEquals(0xA575,after.kInt());
+        assertEquals(0,after.lByte());
+        assertEquals(80,after.aWInt());
+        assertEquals(99L,after.bLong());
+        assertEquals(2,session.pendingSoundId());
+    }
+
+    @Test public void attachedZeroDirectionFinishesAuxiliaryWithoutChangingHero(){
+        HeroLegacyState initial=new HeroLegacyState(2,0x70,9,0,5,99L);
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),metadata(),0,initial);
+        session.select(1000,0,false,false);
+        session.tick(true); session.tick(true); session.tick(true); session.tick(true);
+        session.completeAuxiliaryFromAttachedSourceState();
+        assertFalse(session.snapshot().auxiliaryActive());
+        assertEquals(0,session.snapshot().animation().animationIndex());
+        assertEquals(0,session.legacyState().kInt() & 0x70);
+        assertEquals(0,session.legacyState().lByte());
+        assertEquals(40L,session.legacyState().bLong());
+        assertEquals(-1,session.pendingSoundId());
+    }
+
+    @Test public void attachedHandoffRequiresPendingAuxiliaryCompletion(){
+        HeroLegacyState initial=new HeroLegacyState(1,0x71,0,0,5,99L);
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),metadata(),0,initial);
+        try {
+            session.completeAuxiliaryFromAttachedSourceState();
+            fail("handoff requires active completed auxiliary animator");
+        } catch (IllegalStateException expected) { }
+        assertSame(initial,session.legacyState());
+        assertEquals(0,session.snapshot().animation().animationIndex());
+    }
+
     @Test public void environmentOverrideIsAppliedBeforeTimelineSelection(){
         HeroAnimationSession session=new HeroAnimationSession(metadata(),0);
         HeroAnimationSession.Snapshot after=session.select(1,0,true,false);
