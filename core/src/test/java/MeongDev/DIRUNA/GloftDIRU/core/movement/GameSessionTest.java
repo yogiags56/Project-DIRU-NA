@@ -3,6 +3,8 @@ package MeongDev.DIRUNA.GloftDIRU.core.movement;
 import MeongDev.DIRUNA.GloftDIRU.core.input.LegacyInputMasks;
 import MeongDev.DIRUNA.GloftDIRU.core.input.LegacyInputDispatcher;
 import MeongDev.DIRUNA.GloftDIRU.core.stage.StageGrid;
+import MeongDev.DIRUNA.GloftDIRU.core.demo.DemoSpriteMetadataReader;
+import java.io.ByteArrayOutputStream;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -13,6 +15,31 @@ public final class GameSessionTest {
     private static LegacyInputDispatcher.Context context() {
         return new LegacyInputDispatcher.Context(false,0,0,false,1,false,false,false,0);
     }
+
+    private static void u8(ByteArrayOutputStream o,int v){o.write(v&255);}
+    private static void u16(ByteArrayOutputStream o,int v){u8(o,v);u8(o,v>>>8);}
+    private static DemoSpriteMetadataReader metadata(){
+        ByteArrayOutputStream o=new ByteArrayOutputStream();
+        for(int i=0;i<6;i++)u8(o,0);
+        u16(o,0);u16(o,0);u16(o,36);
+        for(int i=0;i<36;i++){u8(o,0);u8(o,0);u16(o,0);}
+        for(int i=0;i<36;i++){u8(o,0);u8(o,0);u8(o,0);u8(o,0);}
+        u16(o,36);
+        for(int i=0;i<36;i++){u8(o,i);u8(o,2);u8(o,0);u8(o,0);u8(o,0);}
+        u16(o,36);
+        for(int i=0;i<36;i++){u8(o,1);u8(o,i);u16(o,i);}
+        return DemoSpriteMetadataReader.parse(o.toByteArray());
+    }
+    private static HeroAnimationSession completedFireSession(int initialHeroAnimation,
+            HeroLegacyState state) {
+        HeroAnimationSession session=new HeroAnimationSession(metadata(),metadata(),
+                initialHeroAnimation,state);
+        session.select(1000,0,false,false);
+        session.tick(true); session.tick(true); session.tick(true); session.tick(true);
+        assertTrue(session.snapshot().auxiliaryCompletionPending());
+        return session;
+    }
+
     @Test public void missingCollisionPolicyFailsClosedWithoutCoordinateMutation() {
         GameSession session=new GameSession(stage(),1,1,null);
         GameSession.TickResult result=session.tick(LegacyInputMasks.RIGHT,context());
@@ -99,4 +126,59 @@ public final class GameSessionTest {
         other.start(); other.join();
         assertTrue(failure[0] instanceof IllegalStateException);
     }
+    @Test public void gameSessionOwnsAndCommitsPositiveLivesHeroHandoff() {
+        GameSession game=new GameSession(stage(),1,1,null);
+        HeroLegacyState initial=new HeroLegacyState(3,0xA575,7,0,5,99L);
+        game.attachHeroLegacyState(initial);
+        HeroAnimationSession hero=completedFireSession(0,initial);
+        GameSession.HeroHandoffResult result=game.completeHeroAuxiliaryAnimation(hero);
+        assertEquals(4,result.animation().selectedAnimation());
+        assertEquals(-1,result.soundId());
+        assertEquals(0xA505,game.heroLegacyState().kInt());
+        assertEquals(0,game.heroLegacyState().lByte());
+        assertEquals(4,game.heroLegacyState().heroAnimation());
+        assertEquals(40L,game.heroLegacyState().bLong());
+    }
+
+    @Test public void gameSessionOwnsAndCommitsDeathHandoffExactlyOnce() {
+        GameSession game=new GameSession(stage(),1,1,null);
+        HeroLegacyState initial=new HeroLegacyState(0,0xA575,7,0,5,99L);
+        game.attachHeroLegacyState(initial);
+        HeroAnimationSession hero=completedFireSession(0,initial);
+        GameSession.HeroHandoffResult result=game.completeHeroAuxiliaryAnimation(hero);
+        assertEquals(12,result.animation().selectedAnimation());
+        assertEquals(2,result.soundId());
+        assertEquals(80,game.heroLegacyState().aWInt());
+        assertEquals(99L,game.heroLegacyState().bLong());
+        try {
+            game.completeHeroAuxiliaryAnimation(hero);
+            fail("a completed auxiliary handoff must not be consumed twice");
+        } catch (IllegalStateException expected) { }
+        assertEquals(80,game.heroLegacyState().aWInt());
+    }
+
+    @Test public void gameSessionDoesNotAcceptHandoffWithoutAttachedHeroState() {
+        GameSession game=new GameSession(stage(),1,1,null);
+        HeroAnimationSession hero=completedFireSession(0,null);
+        try {
+            game.completeHeroAuxiliaryAnimation(hero);
+            fail("GameSession must own an attached hero state");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("not attached"));
+        }
+        assertTrue(hero.snapshot().auxiliaryCompletionPending());
+    }
+
+    @Test public void heroStateAttachmentEnforcesGameSessionOwnerThread() throws Exception {
+        GameSession game=new GameSession(stage(),1,1,null);
+        final Throwable[] failure={null};
+        Thread other=new Thread(()->{
+            try { game.attachHeroLegacyState(new HeroLegacyState(1,0,0,0,0,0)); }
+            catch(Throwable t) { failure[0]=t; }
+        });
+        other.start(); other.join();
+        assertTrue(failure[0] instanceof IllegalStateException);
+        assertNull(game.heroLegacyState());
+    }
+
 }
