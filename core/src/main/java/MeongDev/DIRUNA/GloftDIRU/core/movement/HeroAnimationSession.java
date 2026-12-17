@@ -186,27 +186,37 @@ public final class HeroAnimationSession {
      * The caller supplies the current life count; returned sound/timer/flag
      * effects are data and must be applied by the owning gameplay session.
      */
+    /**
+     * Compatibility adapter for tests/callers that have not yet attached the
+     * source state. Production handoff must use the attached-state method.
+     */
+    @Deprecated
     public Snapshot completeAuxiliaryFromSource(int lives, int kInt) {
+        if (legacyState != null) {
+            throw new IllegalStateException(
+                    "attached legacy state is authoritative; use completeAuxiliaryFromAttachedSourceState()");
+        }
         if (!auxiliaryActive || !auxiliaryCompletionPending) {
             throw new IllegalStateException("auxiliary animation has not completed");
         }
         HeroAnimationHandoffResolver.Result handoff =
                 HeroAnimationHandoffResolver.resolve(lives, kInt);
-        int previousHeroAnimation = selectedAnimation;
-        // Source YVoid() skips gVoid() entirely when cInt() returns -1.
-        // The resolver marks that sentinel as a no-animation handoff.
+        int previousAnimation = selectedAnimation;
+        DemoSpriteAnimationTimeline.State nextTimeline = animation;
         if (handoff.applyHeroAnimation()) {
-            animation = DemoSpriteAnimationTimeline.selectAnimation(
+            nextTimeline = DemoSpriteAnimationTimeline.selectAnimation(
                     metadata, animation, handoff.nextHeroAnimation());
-            selectedAnimation = handoff.nextHeroAnimation();
         }
+        // Commit only after all potentially failing timeline work succeeds.
+        animation = nextTimeline;
+        if (handoff.applyHeroAnimation()) selectedAnimation = handoff.nextHeroAnimation();
         auxiliaryActive = false;
         auxiliaryCompletionPending = false;
         auxiliaryAnimatorRequested = false;
         flagsToSet = 0;
         flagsToClear = 0x4000 | 0x0800;
         changeTimer = handoff.applyHeroAnimation()
-                && handoff.nextHeroAnimation() != previousHeroAnimation
+                && selectedAnimation != previousAnimation
                 ? HeroAnimationSelector.ANIMATION_CHANGE_TIMER : 0;
         pendingHandoff = handoff;
         pendingSoundId = handoff.soundId();
