@@ -1250,3 +1250,19 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 **Implementation:** `cb0be29`, `660e6d9`; **test:** `cddc95d`.
 
 **Boundary:** consume-once is enforced within the in-memory handoff result/session. It is not yet durable across process death; a future persisted effect outbox would be required for that guarantee.
+
+### W10.72B-1 — Deterministic pause/resume lifecycle seam
+
+- [x] Verify CI #1470 on commit `47458f2`: Core JVM tests, Android storage tests, debug APK assembly and artifact upload all succeeded.
+- [x] Add owner-thread `GameSession.pause()/resume()/isPaused()` lifecycle state.
+- [x] Return `TickKind.PAUSED` without incrementing simulation tick or advancing movement interpolation while paused.
+- [x] Coordinate pause/resume from `AndroidGameplayRuntimeCoordinator` and suppress hero animator tick while GameSession is paused.
+- [x] Add core tests for frozen simulation/interpolation, idempotent pause/resume and owner-thread enforcement.
+- [x] Add Robolectric coordinator test that pauses during movement, verifies unchanged simulation/hero timeline and matching published frame tick, then resumes with exactly one movement/eligible-animation update.
+- [ ] Verify CI for latest implementation/test commits.
+- [ ] Wire Android Activity lifecycle callbacks only after app lifecycle owner and update-loop scheduling are inspected.
+- [ ] Verify pause behavior against source gameplay pause/menu path; host lifecycle pause is not the same as source YVoid suppression.
+
+**Implementation:** `28be4ca`, `6e31d14`; **tests:** `3bcdd15`, `7a80db6`.
+
+**Boundary:** current pause flag freezes calls routed through GameSession/coordinator. It does not yet cancel an external scheduler, pause audio hardware, persist state across process death, or implement the game's in-game pause menu.
