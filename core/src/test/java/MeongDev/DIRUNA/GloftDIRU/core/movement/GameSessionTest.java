@@ -157,6 +157,18 @@ public final class GameSessionTest {
         assertEquals(80,game.heroLegacyState().aWInt());
     }
 
+    @Test public void handoffSoundEffectCanBeConsumedOnlyOnce() {
+        GameSession game=new GameSession(stage(),1,1,null);
+        HeroLegacyState initial=new HeroLegacyState(0,0x71,7,0,5,99L);
+        game.attachHeroLegacyState(initial);
+        HeroAnimationSession hero=completedFireSession(0,initial);
+        GameSession.HeroHandoffResult result=game.completeHeroAuxiliaryAnimation(hero);
+        assertEquals(2,result.soundId());
+        assertEquals(2,result.consumeSoundId());
+        assertEquals(-1,result.consumeSoundId());
+        assertEquals(-1,hero.pendingSoundId());
+    }
+
     @Test public void gameSessionDoesNotAcceptHandoffWithoutAttachedHeroState() {
         GameSession game=new GameSession(stage(),1,1,null);
         HeroAnimationSession hero=completedFireSession(0,null);
