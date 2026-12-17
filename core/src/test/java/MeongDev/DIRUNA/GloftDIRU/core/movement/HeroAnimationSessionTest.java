@@ -154,11 +154,11 @@ public final class HeroAnimationSessionTest {
         assertEquals(4,result.animation().animationIndex());
         assertEquals(70,result.changeTimer());
         assertEquals(0x4800,result.flagsToClear());
-        assertEquals(4,result.pendingHandoff().nextHeroAnimation());
-        assertEquals(0xA505,result.pendingHandoff().kIntAfter());
-        assertEquals(0,result.pendingHandoff().lByteAfter());
-        assertEquals(-1,result.pendingHandoff().soundId());
-        assertEquals(40,result.pendingHandoff().bLongOverride());
+        assertEquals(4,session.pendingHandoff().nextHeroAnimation());
+        assertEquals(0xA505,session.pendingHandoff().kIntAfter());
+        assertEquals(0,session.pendingHandoff().lByteAfter());
+        assertEquals(-1,session.pendingHandoff().soundId());
+        assertEquals(40,session.pendingHandoff().bLongOverride());
     }
 
     @Test public void auxiliaryHandoffWithNoLivesUsesAnimationTwelveAndDeathEffects(){
@@ -168,10 +168,10 @@ public final class HeroAnimationSessionTest {
         HeroAnimationSession.Snapshot result=session.completeAuxiliaryFromSource(0,0xA575);
         assertEquals(12,result.selectedAnimation());
         assertEquals(12,result.animation().animationIndex());
-        assertEquals(2,result.pendingHandoff().soundId());
-        assertEquals(80,result.pendingHandoff().aWIntOverride());
-        assertEquals(-1,result.pendingHandoff().bLongOverride());
-        assertEquals(0xA575,result.pendingHandoff().kIntAfter());
+        assertEquals(2,session.pendingHandoff().soundId());
+        assertEquals(80,session.pendingHandoff().aWIntOverride());
+        assertEquals(-1,session.pendingHandoff().bLongOverride());
+        assertEquals(0xA575,session.pendingHandoff().kIntAfter());
     }
 
     @Test public void zeroDirectionHandoffClearsAuxiliaryWithoutChangingHeroAnimation(){
@@ -183,11 +183,11 @@ public final class HeroAnimationSessionTest {
         assertFalse(result.auxiliaryCompletionPending());
         assertEquals(0,result.selectedAnimation());
         assertEquals(0,result.animation().animationIndex());
-        assertFalse(result.pendingHandoff().applyHeroAnimation());
-        assertEquals(-1,result.pendingHandoff().nextHeroAnimation());
-        assertEquals(0,result.pendingHandoff().kIntAfter() & 0x70);
-        assertEquals(0,result.pendingHandoff().lByteAfter());
-        assertEquals(40,result.pendingHandoff().bLongOverride());
+        assertFalse(session.pendingHandoff().applyHeroAnimation());
+        assertEquals(-1,session.pendingHandoff().nextHeroAnimation());
+        assertEquals(0,session.pendingHandoff().kIntAfter() & 0x70);
+        assertEquals(0,session.pendingHandoff().lByteAfter());
+        assertEquals(40,session.pendingHandoff().bLongOverride());
         assertEquals(0,result.changeTimer());
     }
 
