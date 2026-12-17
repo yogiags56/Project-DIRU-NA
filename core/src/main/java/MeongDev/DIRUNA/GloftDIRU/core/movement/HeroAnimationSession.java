@@ -22,13 +22,17 @@ public final class HeroAnimationSession {
         private final boolean auxiliaryActive;
         private final boolean auxiliaryCompletionPending;
         private final int flagsToClear;
+        private final HeroLegacyState legacyState;
+        private final HeroAnimationHandoffResolver.Result pendingHandoff;
+        private final int pendingSoundId;
 
         private Snapshot(DemoSpriteAnimationTimeline.State animation,
                 int selectedAnimation, boolean auxiliaryAnimatorRequested,
                 int flagsToSet, int changeTimer,
                 DemoSpriteAnimationTimeline.State auxiliaryAnimation,
                 boolean auxiliaryActive, boolean auxiliaryCompletionPending,
-                int flagsToClear) {
+                int flagsToClear, HeroLegacyState legacyState,
+                HeroAnimationHandoffResolver.Result pendingHandoff, int pendingSoundId) {
             this.animation = animation;
             this.selectedAnimation = selectedAnimation;
             this.auxiliaryAnimatorRequested = auxiliaryAnimatorRequested;
@@ -38,6 +42,9 @@ public final class HeroAnimationSession {
             this.auxiliaryActive = auxiliaryActive;
             this.auxiliaryCompletionPending = auxiliaryCompletionPending;
             this.flagsToClear = flagsToClear;
+            this.legacyState = legacyState;
+            this.pendingHandoff = pendingHandoff;
+            this.pendingSoundId = pendingSoundId;
         }
 
         public DemoSpriteAnimationTimeline.State animation() { return animation; }
@@ -49,6 +56,9 @@ public final class HeroAnimationSession {
         public boolean auxiliaryActive() { return auxiliaryActive; }
         public boolean auxiliaryCompletionPending() { return auxiliaryCompletionPending; }
         public int flagsToClear() { return flagsToClear; }
+        public HeroLegacyState legacyState() { return legacyState; }
+        public HeroAnimationHandoffResolver.Result pendingHandoff() { return pendingHandoff; }
+        public int pendingSoundId() { return pendingSoundId; }
     }
 
     private final DemoSpriteMetadataReader metadata;
@@ -281,10 +291,58 @@ public final class HeroAnimationSession {
         return tick(true);
     }
 
-    /** Restore a previously captured timeline without advancing it. */
+    /**
+     * Restore a complete immutable animator snapshot. Both hero and auxiliary
+     * timelines are validated into local candidates before any session field
+     * is changed, so a missing resource or invalid frame cannot half-restore
+     * the animation owner.
+     */
+    public Snapshot restore(Snapshot saved) {
+        if (saved == null) throw new IllegalArgumentException("animation snapshot is required");
+        if (saved.auxiliaryCompletionPending && !saved.auxiliaryActive) {
+            throw new IllegalArgumentException("completed auxiliary state must remain active until handoff");
+        }
+        DemoSpriteAnimationTimeline.State restoredHero =
+                DemoSpriteAnimationTimeline.restoreState(metadata,
+                        saved.animation.animationIndex(), saved.animation.frameIndex(),
+                        saved.animation.frameTime());
+        if (saved.selectedAnimation != restoredHero.animationIndex()) {
+            throw new IllegalArgumentException("selected animation does not match hero timeline");
+        }
+        DemoSpriteAnimationTimeline.State restoredAuxiliary = null;
+        if (saved.auxiliaryAnimation != null) {
+            if (auxiliaryMetadata == null) {
+                throw new IllegalStateException("auxiliary metadata is unavailable for snapshot restore");
+            }
+            restoredAuxiliary = DemoSpriteAnimationTimeline.restoreState(auxiliaryMetadata,
+                    saved.auxiliaryAnimation.animationIndex(),
+                    saved.auxiliaryAnimation.frameIndex(),
+                    saved.auxiliaryAnimation.frameTime());
+        }
+        if (saved.auxiliaryActive && restoredAuxiliary == null) {
+            throw new IllegalArgumentException("active auxiliary snapshot has no timeline");
+        }
+
+        animation = restoredHero;
+        selectedAnimation = saved.selectedAnimation;
+        auxiliaryAnimatorRequested = saved.auxiliaryAnimatorRequested;
+        flagsToSet = saved.flagsToSet;
+        changeTimer = saved.changeTimer;
+        auxiliaryAnimation = restoredAuxiliary;
+        auxiliaryActive = saved.auxiliaryActive;
+        auxiliaryCompletionPending = saved.auxiliaryCompletionPending;
+        flagsToClear = saved.flagsToClear;
+        legacyState = saved.legacyState;
+        pendingHandoff = saved.pendingHandoff;
+        pendingSoundId = saved.pendingSoundId;
+        return snapshot();
+    }
+
+    /** Restore a simple hero-only timeline, explicitly discarding auxiliary state. */
     public Snapshot restore(int animationIndex, int frameIndex, int frameTime) {
-        animation = DemoSpriteAnimationTimeline.restoreState(
+        DemoSpriteAnimationTimeline.State restored = DemoSpriteAnimationTimeline.restoreState(
                 metadata, animationIndex, frameIndex, frameTime);
+        animation = restored;
         selectedAnimation = animationIndex;
         auxiliaryAnimatorRequested = false;
         auxiliaryAnimation = null;
@@ -302,6 +360,6 @@ public final class HeroAnimationSession {
         return new Snapshot(animation, selectedAnimation,
                 auxiliaryAnimatorRequested, flagsToSet, changeTimer,
                 auxiliaryAnimation, auxiliaryActive, auxiliaryCompletionPending,
-                flagsToClear);
+                flagsToClear, legacyState, pendingHandoff, pendingSoundId);
     }
 }
