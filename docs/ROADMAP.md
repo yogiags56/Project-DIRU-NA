@@ -1225,3 +1225,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 **Implementation:** `e5182da`; **tests:** `ef31c7d`.
 
 **Boundary:** this attaches only the audited hero handoff projection. It is not yet a complete player state machine, does not derive the source YVoid eligibility gate, and does not establish original tick frequency or audio playback timing.
+
+### W10.72A-8 — Complete hero/auxiliary animator snapshot restore
+
+- [x] Extend immutable hero animation snapshots to retain auxiliary timeline, active/completion-pending state, selector flags/timer, attached legacy state, pending handoff result, and pending sound ID.
+- [x] Add full-snapshot restore with validation of hero and auxiliary metadata/frame state before committing any fields.
+- [x] Preserve active auxiliary animation clock across snapshot/restore.
+- [x] Preserve completion-pending boundary and deferred handoff/audio effect across snapshot/restore.
+- [x] Reject restoration of an auxiliary snapshot when the target session lacks auxiliary metadata, without partially changing target state.
+- [ ] Integrate the restored hero state with a complete GameSession checkpoint; current GameSession snapshot remains a narrow ordinary-movement projection.
+- [ ] Trace exact source pause/resume lifecycle and determine whether pause is represented by negative frame time or a separate state-machine gate at each call site.
+- [ ] Verify CI for implementation `da81662` and tests `ef0d253`.
+
+**Boundary:** this is animator-session snapshot restoration, not a durable save format, process-death recovery, or complete game checkpoint. The older three-integer restore overload remains a hero-only compatibility path and intentionally discards auxiliary state.
