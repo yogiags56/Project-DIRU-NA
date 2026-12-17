@@ -1238,3 +1238,15 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI for implementation `da81662` and tests `ef0d253`.
 
 **Boundary:** this is animator-session snapshot restoration, not a durable save format, process-death recovery, or complete game checkpoint. The older three-integer restore overload remains a hero-only compatibility path and intentionally discards auxiliary state.
+
+### W10.72A-9 — Exactly-once hero handoff audio effect
+
+- [x] Add an explicit consume-once API for pending hero handoff sound ID.
+- [x] Move consumption to the GameSession handoff boundary; core returns an effect token rather than playing audio.
+- [x] Make the returned GameSession handoff result expose a consume-once sound accessor.
+- [x] Add regression test proving first consumption returns the sound ID and subsequent consumption returns `NO_SOUND`.
+- [ ] Verify CI for the latest implementation and test commits.
+
+**Implementation:** `cb0be29`, `660e6d9`; **test:** `cddc95d`.
+
+**Boundary:** consume-once is enforced within the in-memory handoff result/session. It is not yet durable across process death; a future persisted effect outbox would be required for that guarantee.
