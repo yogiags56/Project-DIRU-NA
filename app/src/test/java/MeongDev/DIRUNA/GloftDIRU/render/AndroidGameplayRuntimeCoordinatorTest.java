@@ -122,4 +122,47 @@ public final class AndroidGameplayRuntimeCoordinatorTest {
         assertNotSame(paused.heroAnimation().animation(),resumed.heroAnimation().animation());
         assertEquals(resumed.gameplay().simulationTick(),resumed.frame().simulationTick());
     }
+
+    @Test public void closeIsIdempotentAndPreventsFurtherRuntimeUpdates() {
+        Context context=RuntimeEnvironment.getApplication();
+        AndroidGameplaySceneView view=new AndroidGameplaySceneView(context,
+                new AndroidLogicalViewport(new LogicalViewport(240,320)),
+                new AndroidSpriteCanvasRenderer(new AndroidSpriteBitmapCache(1024)));
+        view.measure(View.MeasureSpec.makeMeasureSpec(240,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(320,View.MeasureSpec.EXACTLY));
+        view.layout(0,0,240,320);
+        DemoTextureSceneBridge bridge=new DemoTextureSceneBridge(
+                new DemoTextureResourceRegistry(),path->new byte[0]);
+        AndroidGameplayScenePublisher publisher=new AndroidGameplayScenePublisher(view,bridge);
+        DemoSpriteResource resource=heroResource();
+        GameSession game=new GameSession(new StageGrid(4,4,new int[16],new int[16],new int[16]),
+                1,1,(stage,fx,fy,tx,ty)->GameSession.MoveDecision.ACCEPTED);
+        HeroAnimationSession animation=new HeroAnimationSession(resource.metadata(),0);
+        AndroidGameplayRuntimeCoordinator coordinator=
+                new AndroidGameplayRuntimeCoordinator(game,animation,publisher);
+        coordinator.tickAndPublish("stage:close",0,input(),resource,
+                0,0,16,16,-1,-1,new int[0],new int[0],0,
+                Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                Collections.emptyList(),0,0,false);
+        assertNotNull(view.submittedFrame());
+
+        coordinator.close();
+        coordinator.close();
+        assertTrue(coordinator.isClosed());
+        assertNull(view.submittedFrame());
+        coordinator.pause();
+        try {
+            coordinator.resume();
+            fail("closed runtime must reject resume");
+        } catch(IllegalStateException expected) { }
+        try {
+            coordinator.tickAndPublish("stage:late",0,input(),resource,
+                    0,0,16,16,-1,-1,new int[0],new int[0],0,
+                    Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                    Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                    Collections.emptyList(),0,0,false);
+            fail("closed runtime must reject updates");
+        } catch(IllegalStateException expected) { }
+    }
 }
