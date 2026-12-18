@@ -88,6 +88,14 @@ public final class AndroidGameplaySceneView extends View {
         if(inputListener!=listener) activeTouchPointerIds.clear();
         inputListener=listener;
     }
+    /**
+     * Clear all transient input when the host pauses or relinquishes input
+     * ownership. Activity integration should call this before pausing runtime.
+     */
+    public void clearInputState() {
+        legacyInput.clear();
+        activeTouchPointerIds.clear();
+    }
     /** Number of pointers currently held by the view's touch stream. */
     public int activeTouchPointerCount(){return activeTouchPointerIds.size();}
     /** Snapshot of currently held physical keys in the source game's mask space. */
@@ -104,7 +112,7 @@ public final class AndroidGameplaySceneView extends View {
     }
     @Override public void onWindowFocusChanged(boolean hasWindowFocus) {
         super.onWindowFocusChanged(hasWindowFocus);
-        if(!hasWindowFocus){legacyInput.clear();activeTouchPointerIds.clear();}
+        if(!hasWindowFocus) clearInputState();
     }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -163,7 +171,7 @@ public final class AndroidGameplaySceneView extends View {
         return true;
     }
     @Override protected void onDetachedFromWindow() {
-        legacyInput.clear();activeTouchPointerIds.clear();submittedFrame=null;
+        clearInputState();submittedFrame=null;
         spriteRenderer.clear();textureRenderer.clear();super.onDetachedFromWindow();
     }
 }
