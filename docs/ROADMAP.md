@@ -1380,3 +1380,19 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Validate MotionEvent behavior on a physical Android device.
 
 **Boundary:** this milestone transports raw pointer identity and coordinates only. It does not infer tap meaning, gesture semantics, virtual controls, movement/action mappings, or gameplay hit zones. Those require independently verified source/runtime evidence.
+
+
+### W10.72B-6A — Touch pointer lifecycle hardening (verification correction)
+
+- [x] Verify CI #1502 passed on commit `cbd40ace`: Core JVM tests, Android unit tests, debug APK assembly and artifact upload all succeeded.
+- [x] Keep CI #1500 recorded as a test-fixture failure, not a production pointer implementation failure; corrected fixture passed in #1502.
+- [ ] Validate MotionEvent behavior on a physical Android device.
+
+### W10.72B-6B — Touch observer contract and teardown cleanup
+
+- [x] Clear active pointer bookkeeping when the input listener is removed or replaced; the new observer must not inherit an unobserved DOWN stream.
+- [x] Ignore events when no listener is installed and ensure stale pointer state is not retained.
+- [x] Add regression coverage for listener removal during multitouch, listener replacement during an active stream, and View detach cleanup.
+- [ ] Verify complete CI for implementation, tests and roadmap update.
+
+**Boundary:** listener replacement intentionally resets only the view's observation bookkeeping. It does not synthesize CANCEL or infer gesture meaning for either listener. Touch-to-gameplay action mapping remains blocked on source evidence.
