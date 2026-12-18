@@ -8,64 +8,101 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 /** Render-thread-confined Android scene host with immutable frame publication. */
 public final class AndroidGameplaySceneView extends View {
     public interface InputListener { void onSceneTouch(Touch touch); }
+
+    /** Immutable snapshot of one MotionEvent, including every pointer in that event. */
     public static final class Touch {
-        private final int action,pointerId;private final float logicalX,logicalY;private final boolean insideViewport;
-        private Touch(int action,int pointerId,float x,float y,boolean inside){this.action=action;this.pointerId=pointerId;logicalX=x;logicalY=y;insideViewport=inside;}
-        public int action(){return action;}public int pointerId(){return pointerId;}
-        public float logicalX(){return logicalX;}public float logicalY(){return logicalY;}
-        public boolean insideViewport(){return insideViewport;}
+        private final int action, pointerId;
+        private final int[] pointerIds;
+        private final float[] logicalXs, logicalYs;
+        private final boolean[] insideViewports;
+
+        private Touch(int action, int pointerId, int[] pointerIds,
+                float[] xs, float[] ys, boolean[] inside) {
+            this.action=action; this.pointerId=pointerId;
+            this.pointerIds=pointerIds.clone(); this.logicalXs=xs.clone();
+            this.logicalYs=ys.clone(); this.insideViewports=inside.clone();
+        }
+        public int action() { return action; }
+        /** Pointer associated with the action; for MOVE this is the first pointer. */
+        public int pointerId() { return pointerId; }
+        public int pointerCount() { return pointerIds.length; }
+        public int pointerIdAt(int index) { return pointerIds[index]; }
+        public float logicalXAt(int index) { return logicalXs[index]; }
+        public float logicalYAt(int index) { return logicalYs[index]; }
+        public boolean insideViewportAt(int index) { return insideViewports[index]; }
+        private int actionPointerIndex() {
+            for (int i=0;i<pointerIds.length;i++) if(pointerIds[i]==pointerId)return i;
+            return pointerIds.length==0?-1:0;
+        }
+        public float logicalX() { int i=actionPointerIndex(); return i<0?0f:logicalXs[i]; }
+        public float logicalY() { int i=actionPointerIndex(); return i<0?0f:logicalYs[i]; }
+        public boolean insideViewport() { int i=actionPointerIndex(); return i>=0&&insideViewports[i]; }
     }
+
     private final AndroidLogicalViewport logicalViewport;
     private final AndroidSpriteCanvasRenderer spriteRenderer;
     private final AndroidTextureCanvasRenderer textureRenderer;
-    private final AndroidLegacyInputAdapter legacyInput = new AndroidLegacyInputAdapter();
+    private final AndroidLegacyInputAdapter legacyInput=new AndroidLegacyInputAdapter();
+    private final Set<Integer> activeTouchPointerIds=new LinkedHashSet<>();
     private volatile AndroidGameplaySceneFrame submittedFrame;
     private volatile InputListener inputListener;
-    public AndroidGameplaySceneView(Context context){this(context,
-            new AndroidLogicalViewport(LogicalViewport.INITIAL_PORTRAIT),
-            new AndroidSpriteCanvasRenderer(),new AndroidTextureCanvasRenderer());}
-    public AndroidGameplaySceneView(Context context,AndroidLogicalViewport viewport,AndroidSpriteCanvasRenderer sprites){
+
+    public AndroidGameplaySceneView(Context context) {
+        this(context,new AndroidLogicalViewport(LogicalViewport.INITIAL_PORTRAIT),
+                new AndroidSpriteCanvasRenderer(),new AndroidTextureCanvasRenderer());
+    }
+    public AndroidGameplaySceneView(Context context,AndroidLogicalViewport viewport,AndroidSpriteCanvasRenderer sprites) {
         this(context,viewport,sprites,new AndroidTextureCanvasRenderer());
     }
     public AndroidGameplaySceneView(Context context,AndroidLogicalViewport viewport,
-            AndroidSpriteCanvasRenderer sprites,AndroidTextureCanvasRenderer textures){
+            AndroidSpriteCanvasRenderer sprites,AndroidTextureCanvasRenderer textures) {
         super(context);
-        if(viewport==null||sprites==null||textures==null)throw new IllegalArgumentException("viewport and renderers are required");
+        if(viewport==null||sprites==null||textures==null)
+            throw new IllegalArgumentException("viewport and renderers are required");
         logicalViewport=viewport;spriteRenderer=sprites;textureRenderer=textures;
-        setBackgroundColor(Color.BLACK);setWillNotDraw(false);setFocusable(true);setFocusableInTouchMode(true);
+        setBackgroundColor(Color.BLACK);setWillNotDraw(false);
+        setFocusable(true);setFocusableInTouchMode(true);
     }
-    public void submitFrame(AndroidGameplaySceneFrame frame){
+    public void submitFrame(AndroidGameplaySceneFrame frame) {
         if(frame==null)throw new IllegalArgumentException("scene frame is required");
         submittedFrame=frame;postInvalidateOnAnimation();
     }
-    public void clearScene(){submittedFrame=null;spriteRenderer.clear();textureRenderer.clear();postInvalidate();}
+    public void clearScene() {
+        submittedFrame=null;spriteRenderer.clear();textureRenderer.clear();postInvalidate();
+    }
     public AndroidGameplaySceneFrame submittedFrame(){return submittedFrame;}
     public int cachedBitmapCount(){return spriteRenderer.cachedBitmapCount()+textureRenderer.cachedBitmapCount();}
     public int cachedSpriteBitmapCount(){return spriteRenderer.cachedBitmapCount();}
     public int cachedTextureBitmapCount(){return textureRenderer.cachedBitmapCount();}
     public void setInputListener(InputListener listener){inputListener=listener;}
+    /** Number of pointers currently held by the view's touch stream. */
+    public int activeTouchPointerCount(){return activeTouchPointerIds.size();}
     /** Snapshot of currently held physical keys in the source game's mask space. */
     public int heldLegacyInputMask(){return legacyInput.snapshotMask();}
     /** Read-only-by-convention access for the source-compatible dispatcher. */
     public MeongDev.DIRUNA.GloftDIRU.core.input.HeldKeyState heldLegacyKeyState(){return legacyInput.heldKeyState();}
-    @Override public boolean onKeyDown(int keyCode,KeyEvent event){
+    @Override public boolean onKeyDown(int keyCode,KeyEvent event) {
         if(legacyInput.keyDown(keyCode))return true;
         return super.onKeyDown(keyCode,event);
     }
-    @Override public boolean onKeyUp(int keyCode,KeyEvent event){
+    @Override public boolean onKeyUp(int keyCode,KeyEvent event) {
         if(legacyInput.keyUp(keyCode))return true;
         return super.onKeyUp(keyCode,event);
     }
-    @Override public void onWindowFocusChanged(boolean hasWindowFocus){
+    @Override public void onWindowFocusChanged(boolean hasWindowFocus) {
         super.onWindowFocusChanged(hasWindowFocus);
-        if(!hasWindowFocus)legacyInput.clear();
+        if(!hasWindowFocus){legacyInput.clear();activeTouchPointerIds.clear();}
     }
-    @Override protected void onDraw(Canvas canvas){
-        super.onDraw(canvas);AndroidGameplaySceneFrame frame=submittedFrame;if(frame==null)return;
-        try(AndroidLogicalViewport.Frame ignored=logicalViewport.beginFrame(canvas,frame.cameraX(),frame.cameraY())){
+    @Override protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        AndroidGameplaySceneFrame frame=submittedFrame;if(frame==null)return;
+        try(AndroidLogicalViewport.Frame ignored=logicalViewport.beginFrame(canvas,frame.cameraX(),frame.cameraY())) {
             for(int i=0;i<frame.textureDrawPlanCount();i++)
                 textureRenderer.drawTiled(canvas,frame.textureDrawPlan(i),frame.cameraX(),frame.cameraY(),
                         logicalViewport.logicalViewport().width(),logicalViewport.logicalViewport().height());
@@ -73,26 +110,45 @@ public final class AndroidGameplaySceneView extends View {
                 spriteRenderer.draw(canvas,frame.renderFrame().drawPlan(i));
         }
     }
-    @Override public boolean onTouchEvent(MotionEvent event){
-        InputListener listener=inputListener;if(listener==null||event==null)return false;
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        InputListener listener=inputListener;
+        if(listener==null||event==null)return false;
+        int sw=getWidth(),sh=getHeight();if(sw<=0||sh<=0)return false;
+        int action=event.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN)activeTouchPointerIds.clear();
+        int count=event.getPointerCount();
+        int[] ids=new int[count];
+        float[] xs=new float[count],ys=new float[count];
+        boolean[] inside=new boolean[count];
         AndroidGameplaySceneFrame frame=submittedFrame;
         float cameraX=frame==null?0f:frame.cameraX(),cameraY=frame==null?0f:frame.cameraY();
-        int sw=getWidth(),sh=getHeight();if(sw<=0||sh<=0)return false;
-        float scale=Math.min(sw/(float)logicalViewport.logicalViewport().width(),sh/(float)logicalViewport.logicalViewport().height());
-        float cw=logicalViewport.logicalViewport().width()*scale,ch=logicalViewport.logicalViewport().height()*scale;
+        float scale=Math.min(sw/(float)logicalViewport.logicalViewport().width(),
+                sh/(float)logicalViewport.logicalViewport().height());
+        float cw=logicalViewport.logicalViewport().width()*scale;
+        float ch=logicalViewport.logicalViewport().height()*scale;
         float ox=(sw-cw)/2f,oy=(sh-ch)/2f;
-        float viewportX=(event.getX()-ox)/scale,viewportY=(event.getY()-oy)/scale;
-        // Input is first tested against the visible logical viewport. Camera
-        // translation then converts that point into world coordinates; world
-        // coordinates may legitimately be outside [0,width)x[0,height).
-        float x=viewportX+cameraX,y=viewportY+cameraY;
-        boolean inside=event.getX()>=ox&&event.getX()<ox+cw&&event.getY()>=oy&&event.getY()<oy+ch
-                &&viewportX>=0f&&viewportX<logicalViewport.logicalViewport().width()
-                &&viewportY>=0f&&viewportY<logicalViewport.logicalViewport().height();
-        int pi=Math.max(0,event.getActionIndex());
-        listener.onSceneTouch(new Touch(event.getActionMasked(),event.getPointerId(pi),x,y,inside));return true;
+        for(int i=0;i<count;i++) {
+            ids[i]=event.getPointerId(i);
+            float viewportX=(event.getX(i)-ox)/scale;
+            float viewportY=(event.getY(i)-oy)/scale;
+            xs[i]=viewportX+cameraX;ys[i]=viewportY+cameraY;
+            inside[i]=event.getX(i)>=ox&&event.getX(i)<ox+cw
+                    &&event.getY(i)>=oy&&event.getY(i)<oy+ch
+                    &&viewportX>=0f&&viewportX<logicalViewport.logicalViewport().width()
+                    &&viewportY>=0f&&viewportY<logicalViewport.logicalViewport().height();
+            activeTouchPointerIds.add(ids[i]);
+        }
+        int actionIndex=count==0?0:Math.min(Math.max(0,event.getActionIndex()),count-1);
+        int actionPointerId=count==0?-1:event.getPointerId(actionIndex);
+        listener.onSceneTouch(new Touch(action,actionPointerId,ids,xs,ys,inside));
+        if(action==MotionEvent.ACTION_POINTER_UP&&actionPointerId!=-1)
+            activeTouchPointerIds.remove(actionPointerId);
+        else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)
+            activeTouchPointerIds.clear();
+        return true;
     }
-    @Override protected void onDetachedFromWindow(){
-        legacyInput.clear();submittedFrame=null;spriteRenderer.clear();textureRenderer.clear();super.onDetachedFromWindow();
+    @Override protected void onDetachedFromWindow() {
+        legacyInput.clear();activeTouchPointerIds.clear();submittedFrame=null;
+        spriteRenderer.clear();textureRenderer.clear();super.onDetachedFromWindow();
     }
 }
