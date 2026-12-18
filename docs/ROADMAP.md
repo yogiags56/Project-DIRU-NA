@@ -1280,3 +1280,18 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 **Implementation:** `28be4ca`, `6e31d14`; **tests:** `3bcdd15`, `7a80db6`, correction `d5edb8a`.
 
 **Boundary:** Activity is still a temporary TextView launcher shell; it does not instantiate a gameplay runtime. W10.72B-1 tests the lifecycle seam at GameSession/coordinator level only. Activity callbacks and update-loop scheduling must wait until a real game loop owner is introduced. The source game's in-game pause/menu path remains a separate audit.
+
+### W10.72B-2 — Single-owner Android frame-loop lifecycle
+
+- [x] Verify CI #1477 on commit `0ed53ca`: workflow succeeded after correcting the coordinator resume assertion.
+- [x] Add `AndroidGameLoop` backed by Android `Choreographer` with an injectable scheduler seam for deterministic tests.
+- [x] Enforce at most one outstanding frame callback; repeated start/resume cannot enqueue duplicates.
+- [x] Pause removes the outstanding callback; resume schedules exactly one callback; stop is terminal and removes pending work.
+- [x] Keep the loop owner-thread confined and ensure listener exceptions do not strand the loop without a successor callback.
+- [x] Add six unit tests covering duplicate start, one successor per frame, pause/resume, terminal stop, callback exception and owner-thread enforcement.
+- [x] Add coordinator close() to pause simulation and release stage-scoped scene resources.
+- [ ] Verify CI for loop implementation `3f8fde8`, tests `c2392ad`, and coordinator close `c30a1b7`.
+- [ ] Introduce an Activity/View lifecycle owner that creates and closes the loop on the main thread.
+- [ ] Wire the frame listener to a concrete gameplay update configuration; current MainActivity remains a placeholder TextView.
+
+**Boundary:** this adds a scheduler primitive, not a playable game loop. It does not select source cadence, build input/scene parameters, own audio, or create GameSession/HeroAnimationSession. Activity integration is intentionally deferred until the actual gameplay view and frame driver exist.
