@@ -1428,3 +1428,15 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI for input-state handoff implementation and roadmap update.
 
 **Host contract:** when a future Activity integration receives `onPause()`, it must call `sceneView.clearInputState()` before pausing the runtime/frame driver. This prevents held directions or stale pointers from surviving a host interruption. This milestone does not invent touch actions or connect a synthetic frame provider.
+
+
+### W10.72B-9 — Runtime ownership and terminal teardown audit
+
+- [x] Audit ownership chain: `AndroidGameLoop` owns callback scheduling; `AndroidGameplayFrameDriver` owns frame provisioning and driver lifecycle; `AndroidGameplayRuntimeCoordinator` owns GameSession/hero-animation coordination; `AndroidGameplayScenePublisher` owns stage-context publication and texture release; `AndroidGameplaySceneView` owns Android bitmap caches and visible frame reference.
+- [x] Confirm the loop is stopped before runtime close in `AndroidGameplayLifecycleOwner.onDestroy()`; the frame driver independently rejects late frames after close.
+- [x] Identify missing terminal guard in the runtime coordinator: direct callers could previously call `tickAndPublish()` or `resume()` after close, and repeated close was not explicitly guarded.
+- [x] Add terminal closed state; make close idempotent, reject resume and updates after close, and make pause after close a no-op.
+- [x] Add regression test for repeated close, frame/resource clearing, and rejection of late runtime updates.
+- [ ] Verify CI for runtime ownership hardening and roadmap update.
+
+**Ownership boundary:** coordinator close releases publisher-owned stage textures and clears the scene view through publisher teardown. View detach independently clears view-owned input state, frame reference and renderer caches. Activity must stop the loop before closing the frame driver/runtime; no Activity wiring is added until a production frame provider and source-backed scene exist.
