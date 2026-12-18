@@ -136,6 +136,24 @@ public final class AndroidGameplaySceneViewTest {
         target.recycle();
     }
 
+    @Test public void dispatchesMappedPhysicalKeysAndClearsThemOnWindowFocusLoss() {
+        AndroidGameplaySceneView view=view(240,320);
+        assertTrue(view.requestFocus());
+        assertTrue(view.dispatchKeyEvent(new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DPAD_RIGHT)));
+        assertTrue(view.dispatchKeyEvent(new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_ENTER)));
+        assertEquals(MeongDev.DIRUNA.GloftDIRU.core.input.LegacyInputMasks.RIGHT
+                |MeongDev.DIRUNA.GloftDIRU.core.input.LegacyInputMasks.CONFIRM,
+                view.heldLegacyInputMask());
+        assertTrue(view.dispatchKeyEvent(new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DPAD_RIGHT)));
+        assertEquals(MeongDev.DIRUNA.GloftDIRU.core.input.LegacyInputMasks.CONFIRM,
+                view.heldLegacyInputMask());
+        view.onWindowFocusChanged(false);
+        assertEquals(0,view.heldLegacyInputMask());
+    }
+
     @Test public void sceneFrameRejectsNullAndNonFiniteCamera() {
         try {
             new AndroidGameplaySceneFrame(null,0,0);
