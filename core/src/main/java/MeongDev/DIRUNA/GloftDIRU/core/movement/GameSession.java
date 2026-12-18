@@ -17,7 +17,7 @@ public final class GameSession {
         /** Must be a pure observation. The session commits coordinates only for ACCEPTED. */
         MoveDecision evaluate(StageGrid stage, int fromX, int fromY, int toX, int toY);
     }
-    public enum TickKind { MOVEMENT_STARTED, MOVEMENT_ADVANCED, BLOCKED, UNSUPPORTED, NO_ACTION, INPUT_ACTION_UNSUPPORTED }
+    public enum TickKind { PAUSED, MOVEMENT_STARTED, MOVEMENT_ADVANCED, BLOCKED, UNSUPPORTED, NO_ACTION, INPUT_ACTION_UNSUPPORTED }
     public static final class TickResult {
         private final TickKind kind; private final LegacyInputDispatcher.Kind inputKind;
         private TickResult(TickKind kind, LegacyInputDispatcher.Kind inputKind) { this.kind=kind; this.inputKind=inputKind; }
@@ -31,6 +31,8 @@ public final class GameSession {
     private final Thread ownerThread;
     private int tileX, tileY, pendingDirection;
     private long simulationTick;
+    private HeroLegacyState heroLegacyState;
+    private boolean paused;
     private volatile GameplayRenderSnapshot renderSnapshot;
 
     public GameSession(StageGrid stage, int spawnX, int spawnY, MoveAcceptancePolicy movePolicy) {
@@ -45,6 +47,7 @@ public final class GameSession {
     public TickResult tick(int heldKeyMask, LegacyInputDispatcher.Context context) {
         assertOwnerThread();
         if (context == null) throw new IllegalArgumentException("input context is required");
+        if (paused) return new TickResult(TickKind.PAUSED, null);
         simulationTick++;
         if (interpolation.isActive()) {
             interpolation.advanceOneUpdate();
@@ -87,6 +90,79 @@ public final class GameSession {
         interpolation.beginAcceptedMove(pendingDirection);
         publishSnapshot();
         return new TickResult(TickKind.MOVEMENT_STARTED, input.kind());
+    }
+
+    /** Pause simulation for a host lifecycle transition; repeated calls are harmless. */
+    public void pause() {
+        assertOwnerThread();
+        paused = true;
+    }
+
+    /** Resume simulation; the next tick advances exactly once from the retained state. */
+    public void resume() {
+        assertOwnerThread();
+        paused = false;
+    }
+
+    public boolean isPaused() {
+        assertOwnerThread();
+        return paused;
+    }
+
+    /** Immutable result of a GameSession-owned auxiliary-animation handoff. */
+    public static final class HeroHandoffResult {
+        private final HeroAnimationSession.Snapshot animation;
+        private final int soundId;
+        private boolean soundConsumed;
+        private HeroHandoffResult(HeroAnimationSession.Snapshot animation, int soundId) {
+            this.animation = animation;
+            this.soundId = soundId;
+        }
+        public HeroAnimationSession.Snapshot animation() { return animation; }
+        /** -1 means no sound event was produced. */
+        public int soundId() { return soundId; }
+        /** Return the sound event once; subsequent reads return NO_SOUND. */
+        public int consumeSoundId() {
+            if (soundConsumed) return HeroAnimationHandoffResolver.NO_SOUND;
+            soundConsumed = true;
+            return soundId;
+        }
+    }
+
+    /** Attach the current source-backed hero field projection on the owner thread. */
+    public void attachHeroLegacyState(HeroLegacyState state) {
+        assertOwnerThread();
+        if (state == null) throw new IllegalArgumentException("hero legacy state is required");
+        heroLegacyState = state;
+    }
+
+    public HeroLegacyState heroLegacyState() {
+        assertOwnerThread();
+        return heroLegacyState;
+    }
+
+    /**
+     * GameSession owns the authoritative hero fields. At the source auxiliary
+     * completion boundary it transfers that snapshot into the animation
+     * session, applies cInt() once, and commits the resulting immutable state.
+     */
+    public HeroHandoffResult completeHeroAuxiliaryAnimation(HeroAnimationSession animationSession) {
+        assertOwnerThread();
+        if (animationSession == null) {
+            throw new IllegalArgumentException("hero animation session is required");
+        }
+        if (heroLegacyState == null) {
+            throw new IllegalStateException("hero legacy state is not attached to GameSession");
+        }
+        animationSession.attachLegacyState(heroLegacyState);
+        HeroAnimationSession.Snapshot animation = animationSession
+                .completeAuxiliaryFromAttachedSourceState();
+        HeroLegacyState committed = animationSession.legacyState();
+        if (committed == null) {
+            throw new IllegalStateException("hero animation handoff did not return legacy state");
+        }
+        heroLegacyState = committed;
+        return new HeroHandoffResult(animation, animationSession.consumePendingSoundId());
     }
 
     /**
