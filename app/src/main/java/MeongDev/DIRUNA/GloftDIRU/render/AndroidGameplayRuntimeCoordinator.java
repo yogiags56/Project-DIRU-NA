@@ -101,6 +101,13 @@ public final class AndroidGameplayRuntimeCoordinator {
         gameSession.resume();
     }
 
+    /** Permanently release stage-scoped scene resources and stop future updates. */
+    public synchronized void close() {
+        assertOwnerThread();
+        gameSession.pause();
+        publisher.close();
+    }
+
     private void assertOwnerThread(){
         if(Thread.currentThread()!=ownerThread)
             throw new IllegalStateException("runtime coordinator may only be used by its owner thread");
