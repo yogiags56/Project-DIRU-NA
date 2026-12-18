@@ -1410,3 +1410,10 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 **Integration decision:** do not connect `AndroidGameplayLifecycleOwner` to `MainActivity` yet. Wiring a loop without a legitimate production provider would create an empty or synthetic gameplay shell and imply a level of integration that the repository does not have. Keep Activity lifecycle callbacks, Choreographer scheduling, scene view ownership, and runtime close order as an explicit future integration task.
 
 **Current app truth:** the debug APK builds, but the launcher is not a playable Diamond Rush port. The source-independent render/input seams are implemented and tested separately.
+
+
+### W10.72B-7 CI correction
+
+- [x] Inspect CI #1506 failure: the launcher guard test called `getChildAt(int)` on a value statically typed as `View`; the Android API exposes that method on `ViewGroup`.
+- [x] Correct the test by explicitly casting the content root to `ViewGroup` before inspecting its child.
+- [ ] Verify corrected launcher guard and complete CI for the latest roadmap update.
