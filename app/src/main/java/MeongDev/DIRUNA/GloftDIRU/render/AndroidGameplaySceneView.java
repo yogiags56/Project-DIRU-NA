@@ -80,7 +80,14 @@ public final class AndroidGameplaySceneView extends View {
     public int cachedBitmapCount(){return spriteRenderer.cachedBitmapCount()+textureRenderer.cachedBitmapCount();}
     public int cachedSpriteBitmapCount(){return spriteRenderer.cachedBitmapCount();}
     public int cachedTextureBitmapCount(){return textureRenderer.cachedBitmapCount();}
-    public void setInputListener(InputListener listener){inputListener=listener;}
+    /**
+     * Replacing or detaching the listener ends the current observation stream.
+     * Do not retain pointer IDs that the new listener never received on DOWN.
+     */
+    public void setInputListener(InputListener listener) {
+        if(inputListener!=listener) activeTouchPointerIds.clear();
+        inputListener=listener;
+    }
     /** Number of pointers currently held by the view's touch stream. */
     public int activeTouchPointerCount(){return activeTouchPointerIds.size();}
     /** Snapshot of currently held physical keys in the source game's mask space. */
@@ -111,8 +118,14 @@ public final class AndroidGameplaySceneView extends View {
         }
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
+        if(event==null)return false;
         InputListener listener=inputListener;
-        if(listener==null||event==null)return false;
+        if(listener==null) {
+            // A stream may outlive its observer. Drop stale state rather than
+            // retaining pointers after listener removal/replacement.
+            activeTouchPointerIds.clear();
+            return false;
+        }
         int sw=getWidth(),sh=getHeight();if(sw<=0||sh<=0)return false;
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN)activeTouchPointerIds.clear();
