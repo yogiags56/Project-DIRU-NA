@@ -1295,3 +1295,17 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Wire the frame listener to a concrete gameplay update configuration; current MainActivity remains a placeholder TextView.
 
 **Boundary:** this adds a scheduler primitive, not a playable game loop. It does not select source cadence, build input/scene parameters, own audio, or create GameSession/HeroAnimationSession. Activity integration is intentionally deferred until the actual gameplay view and frame driver exist.
+
+### W10.72B-3 — Android lifecycle owner seam
+
+- [x] Verify CI #1481 passed for the AndroidGameLoop implementation and coordinator cleanup.
+- [x] Add `AndroidGameplayLifecycleOwner` to map host resume/pause/destroy events to loop and runtime lifecycle in a defined order.
+- [x] On resume: resume runtime before scheduling the loop.
+- [x] On pause: remove scheduled frames before pausing runtime.
+- [x] On destroy: terminally stop loop before closing runtime resources; duplicate destroy is idempotent.
+- [x] Reject resume after destroy and enforce owner-thread use.
+- [x] Add lifecycle ordering, destroy-before-resume, and owner-thread tests.
+- [ ] Verify CI for lifecycle owner `327a94b` and tests `de49833`.
+- [ ] Attach this owner to MainActivity only after a real gameplay frame driver exists; MainActivity remains a placeholder TextView.
+
+**Boundary:** lifecycle bridge is implemented and independently testable, but not yet wired to Activity. No gameplay session is instantiated and no real gameplay frames are produced by the current launcher.
