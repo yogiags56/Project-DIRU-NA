@@ -973,6 +973,8 @@ The following W10 milestones track native rendering integration. A milestone is 
 | W10.68 | First integrated gameplay scene frame factory and painter-order composition | Implemented — CI #1398 passed |
 | W10.69 | Stage publication and context-scoped resource lifecycle | Implemented — CI #1401 passed; 869 core tests, Android unit tests and debug APK succeeded |
 | W10.70 | Hero animation snapshot to stage-aware Android publisher integration | In progress — `publishWithHero` and Robolectric coverage added; CI #1402 pending |
+| W10.72B-6 | Android multitouch pointer snapshot foundation | Implemented — immutable per-event pointer snapshots, stable IDs, all-pointer MOVE coordinates, pointer-up/cancel cleanup; CI #1497 passed |
+| W10.72B-6A | Touch pointer lifecycle hardening and roadmap audit | In progress — final-UP/focus-loss/letterbox/observer-order regressions added; CI pending |
 
 ### Current evidence boundaries
 
@@ -1352,3 +1354,27 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Connect Android adapter snapshots to a production FrameInputProvider after stage/source data and frame cadence are verified.
 
 **Boundary:** physical key input is mapped and held-state tracked; this is not yet a complete playable input path. Touch zones, on-screen controls, action semantics, Activity wiring and production gameplay provider remain open.
+
+
+### W10.72B-6 — Android multitouch pointer snapshot foundation
+
+- [x] Preserve the existing `InputListener` callback and legacy single-pointer accessors for compatibility.
+- [x] Extend immutable `Touch` snapshots with every pointer ID, logical/world coordinate pair, and per-pointer viewport classification.
+- [x] Forward all active pointer coordinates on `ACTION_MOVE`, not only pointer index zero.
+- [x] Track pointer IDs across down/move/up and remove only the pointer identified by `ACTION_POINTER_UP`.
+- [x] Clear all tracked pointers on `ACTION_UP`, `ACTION_CANCEL`, window focus loss, and View detach.
+- [x] Preserve letterbox rejection and camera-to-world coordinate conversion independently for every pointer.
+- [x] Add Robolectric coverage for multitouch, pointer identity, pointer-up, cancellation and coordinate snapshots.
+- [x] Verify CI #1497 passed on commit `54dc4ea`.
+
+### W10.72B-6A — Touch pointer lifecycle hardening
+
+- [x] Update pointer bookkeeping before notifying listener code so callback exceptions cannot strand released pointers.
+- [x] Add final ACTION_UP cleanup coverage.
+- [x] Add focus-loss cleanup coverage with multiple active pointers.
+- [x] Add per-pointer letterbox classification coverage.
+- [x] Assert cancellation state is already cleared when the listener receives ACTION_CANCEL.
+- [ ] Verify complete CI run for this hardening commit and roadmap update.
+- [ ] Validate MotionEvent behavior on a physical Android device.
+
+**Boundary:** this milestone transports raw pointer identity and coordinates only. It does not infer tap meaning, gesture semantics, virtual controls, movement/action mappings, or gameplay hit zones. Those require independently verified source/runtime evidence.
