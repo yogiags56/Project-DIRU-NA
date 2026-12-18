@@ -25,9 +25,10 @@ public final class MainActivityTest {
             MainActivity activity = controller.get();
             assertNotNull(activity);
             assertTrue(activity.getWindow().getDecorView() instanceof android.view.View);
-            assertTrue(activity.findViewById(android.R.id.content).getChildAt(0)
-                    instanceof TextView);
-            TextView status = (TextView) activity.findViewById(android.R.id.content).getChildAt(0);
+            android.view.ViewGroup content =
+                    (android.view.ViewGroup) activity.findViewById(android.R.id.content);
+            assertTrue(content.getChildAt(0) instanceof TextView);
+            TextView status = (TextView) content.getChildAt(0);
             assertTrue(status.getText().toString().contains("Native Android foundation"));
             assertTrue(status.getText().toString().contains("240 × 320"));
         } finally {
