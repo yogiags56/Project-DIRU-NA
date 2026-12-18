@@ -347,4 +347,33 @@ public final class AndroidGameplaySceneViewTest {
         assertEquals(0,view.activeTouchPointerCount());
         assertNull(view.submittedFrame());
     }
+
+    @Test public void clearInputStateReleasesPhysicalKeysAndTouchPointers() {
+        AndroidGameplaySceneView view=view(240,320);
+        assertTrue(view.requestFocus());
+        assertTrue(view.dispatchKeyEvent(new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DPAD_LEFT)));
+        view.setInputListener(touch -> { });
+        MotionEvent down=multiPointerEvent(0,1,MotionEvent.ACTION_DOWN,
+                new int[]{2},new float[]{10},new float[]{10});
+        view.onTouchEvent(down);down.recycle();
+        MotionEvent pointerDown=multiPointerEvent(0,2,
+                MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{2,7},new float[]{10,20},new float[]{10,20});
+        view.onTouchEvent(pointerDown);pointerDown.recycle();
+        assertTrue(view.heldLegacyInputMask()!=0);
+        assertEquals(2,view.activeTouchPointerCount());
+
+        view.clearInputState();
+        assertEquals(0,view.heldLegacyInputMask());
+        assertEquals(0,view.activeTouchPointerCount());
+    }
+
+    @Test public void repeatedClearInputStateIsIdempotent() {
+        AndroidGameplaySceneView view=view(240,320);
+        view.clearInputState();
+        view.clearInputState();
+        assertEquals(0,view.heldLegacyInputMask());
+        assertEquals(0,view.activeTouchPointerCount());
+    }
 }
