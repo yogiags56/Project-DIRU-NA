@@ -1325,3 +1325,15 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Connect AndroidGameplayLifecycleOwner to this driver and actual Activity/View only after the production provider and gameplay surface exist.
 
 **Boundary:** this creates the explicit update-to-render seam, not the production source-data provider. No retail stage geometry, camera tracking, input policy, sprite flags or cadence are invented. MainActivity remains a temporary TextView launcher; this driver is not yet instantiated by the app.
+
+### W10.72B-4 verification and frame-callback hardening
+
+- [x] CI #1487 passed on commit `1820ed7`: Core JVM tests, Android unit tests and debug APK assembly/upload all succeeded.
+- [x] Harden `AndroidGameplayFrameDriver.onFrame` against reentrant frame callbacks; reject nested callbacks rather than allowing a second simulation tick.
+- [x] Re-check lifecycle state after the input provider returns so a synchronous pause/close during input collection cannot advance gameplay afterward.
+- [x] Add regression tests for reentrant callbacks and pause-during-provider behavior.
+- [ ] Verify CI for hardening commit `8f99485` and tests `bad3e54`.
+
+**Production integration gate:** repository currently contains no checked-in retail game payloads (no `.f`, `.bin`, `.dat`, or image assets found in the tracked tree). The production `FrameInputProvider` must remain blocked until the user supplies legally usable source assets or the project has a verifiable extraction path and source-backed manifest entries. Do not connect a synthetic fixture provider to MainActivity and label it gameplay.
+
+**Next safe work:** build a deterministic, source-independent Android input adapter and lifecycle wiring tests around the existing scene view; keep retail resource, stage geometry and camera configuration injected and unconfigured until provenance exists.
