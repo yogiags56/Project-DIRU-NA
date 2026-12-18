@@ -1266,3 +1266,17 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 **Implementation:** `28be4ca`, `6e31d14`; **tests:** `3bcdd15`, `7a80db6`.
 
 **Boundary:** current pause flag freezes calls routed through GameSession/coordinator. It does not yet cancel an external scheduler, pause audio hardware, persist state across process death, or implement the game's in-game pause menu.
+
+### W10.72B-1 — Pause/resume lifecycle (CI correction)
+
+- [x] CI #1470 passed on prior W10.72A-9 commit `47458f2`.
+- [x] Implement GameSession pause flag; paused tick returns PAUSED without incrementing simulation tick or movement interpolation.
+- [x] Coordinate pause/resume in AndroidGameplayRuntimeCoordinator and suppress hero animator tick while paused.
+- [x] Add GameSession and Robolectric coordinator pause/resume tests.
+- [x] Inspect CI #1475 failure: core JVM tests passed; Android unit tests had 1 failure out of 67. Failure was an incorrect test expectation at coordinator test line 122: it asserted hero timeline object identity remained the same after resume even though the test passed `heroAnimationTickEligible=true`, so the hero timeline is expected to advance on the first resumed update.
+- [x] Correct the test to assert the timeline advances after resume; no production code change was needed for this specific failure.
+- [ ] Verify the rerun after correction; do not mark W10.72B-1 complete until all CI stages pass.
+
+**Implementation:** `28be4ca`, `6e31d14`; **tests:** `3bcdd15`, `7a80db6`, correction `d5edb8a`.
+
+**Boundary:** Activity is still a temporary TextView launcher shell; it does not instantiate a gameplay runtime. W10.72B-1 tests the lifecycle seam at GameSession/coordinator level only. Activity callbacks and update-loop scheduling must wait until a real game loop owner is introduced. The source game's in-game pause/menu path remains a separate audit.
