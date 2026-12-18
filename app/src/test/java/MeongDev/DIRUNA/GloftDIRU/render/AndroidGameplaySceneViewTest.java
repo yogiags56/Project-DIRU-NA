@@ -166,4 +166,70 @@ public final class AndroidGameplaySceneViewTest {
             fail("nonfinite camera");
         } catch(IllegalArgumentException expected) { }
     }
+
+    private static MotionEvent multiPointerEvent(long downTime,long eventTime,
+            int action,int[] ids,float[] xs,float[] ys) {
+        MotionEvent.PointerProperties[] properties=new MotionEvent.PointerProperties[ids.length];
+        MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[ids.length];
+        for(int i=0;i<ids.length;i++) {
+            properties[i]=new MotionEvent.PointerProperties();
+            properties[i].id=ids[i];properties[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
+            coords[i]=new MotionEvent.PointerCoords();
+            coords[i].x=xs[i];coords[i].y=ys[i];coords[i].pressure=1f;coords[i].size=1f;
+        }
+        return MotionEvent.obtain(downTime,eventTime,action,ids.length,properties,coords,
+                0,0,1f,1f,0,0,android.view.InputDevice.SOURCE_TOUCHSCREEN,0);
+    }
+
+    @Test public void snapshotsEveryPointerAndTracksPointerUp() {
+        AndroidGameplaySceneView view=view(240,320);
+        final AndroidGameplaySceneView.Touch[] seen={null};
+        view.setInputListener(touch->seen[0]=touch);
+        MotionEvent down=multiPointerEvent(0,1,MotionEvent.ACTION_DOWN,
+                new int[]{4},new float[]{10},new float[]{20});
+        view.onTouchEvent(down);down.recycle();
+        assertEquals(1,view.activeTouchPointerCount());
+
+        MotionEvent pointerDown=multiPointerEvent(0,2,
+                MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{4,9},new float[]{10,30},new float[]{20,40});
+        view.onTouchEvent(pointerDown);
+        assertEquals(2,seen[0].pointerCount());
+        assertEquals(4,seen[0].pointerIdAt(0));assertEquals(9,seen[0].pointerIdAt(1));
+        assertEquals(2,view.activeTouchPointerCount());pointerDown.recycle();
+
+        MotionEvent move=multiPointerEvent(0,3,MotionEvent.ACTION_MOVE,
+                new int[]{4,9},new float[]{15,35},new float[]{25,45});
+        view.onTouchEvent(move);
+        assertEquals(15f,seen[0].logicalXAt(0),0.001f);
+        assertEquals(35f,seen[0].logicalXAt(1),0.001f);move.recycle();
+
+        MotionEvent pointerUp=multiPointerEvent(0,4,
+                MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{4,9},new float[]{15,35},new float[]{25,45});
+        view.onTouchEvent(pointerUp);
+        assertEquals(9,seen[0].pointerId());
+        assertEquals(1,view.activeTouchPointerCount());pointerUp.recycle();
+    }
+
+    @Test public void cancelClearsAllActiveTouchPointers() {
+        AndroidGameplaySceneView view=view(240,320);
+        final AndroidGameplaySceneView.Touch[] seen={null};
+        view.setInputListener(touch->seen[0]=touch);
+        MotionEvent down=multiPointerEvent(0,1,MotionEvent.ACTION_DOWN,
+                new int[]{2},new float[]{10},new float[]{10});
+        view.onTouchEvent(down);down.recycle();
+        MotionEvent pointerDown=multiPointerEvent(0,2,
+                MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{2,7},new float[]{10,20},new float[]{10,20});
+        view.onTouchEvent(pointerDown);pointerDown.recycle();
+        assertEquals(2,view.activeTouchPointerCount());
+
+        MotionEvent cancel=multiPointerEvent(0,3,MotionEvent.ACTION_CANCEL,
+                new int[]{2,7},new float[]{10,20},new float[]{10,20});
+        view.onTouchEvent(cancel);
+        assertEquals(MotionEvent.ACTION_CANCEL,seen[0].action());
+        assertEquals(2,seen[0].pointerCount());
+        assertEquals(0,view.activeTouchPointerCount());cancel.recycle();
+    }
 }
