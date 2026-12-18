@@ -119,7 +119,7 @@ public final class AndroidGameplayRuntimeCoordinatorTest {
                 Collections.emptyList(),0,0,true);
         assertEquals(GameSession.TickKind.MOVEMENT_ADVANCED,resumed.simulation().kind());
         assertEquals(paused.gameplay().simulationTick()+1,resumed.gameplay().simulationTick());
-        assertSame(paused.heroAnimation().animation(),resumed.heroAnimation().animation());
+        assertNotSame(paused.heroAnimation().animation(),resumed.heroAnimation().animation());
         assertEquals(resumed.gameplay().simulationTick(),resumed.frame().simulationTick());
     }
 }
