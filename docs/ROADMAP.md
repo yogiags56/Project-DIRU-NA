@@ -1337,3 +1337,18 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 **Production integration gate:** repository currently contains no checked-in retail game payloads (no `.f`, `.bin`, `.dat`, or image assets found in the tracked tree). The production `FrameInputProvider` must remain blocked until the user supplies legally usable source assets or the project has a verifiable extraction path and source-backed manifest entries. Do not connect a synthetic fixture provider to MainActivity and label it gameplay.
 
 **Next safe work:** build a deterministic, source-independent Android input adapter and lifecycle wiring tests around the existing scene view; keep retail resource, stage geometry and camera configuration injected and unconfigured until provenance exists.
+
+### W10.72B-5 — Android physical input adapter
+
+- [x] Verify CI #1490 succeeded; this validates the frame-driver hardening and documentation commit, not later input changes.
+- [x] Add `AndroidLegacyInputAdapter` mapping Android D-pad, center, Enter/Numpad Enter and Star key codes to source-audited legacy masks.
+- [x] Track held physical key codes and rebuild the combined legacy mask on release, preserving bits shared by simultaneous physical keys.
+- [x] Ignore unmapped Android keys and make repeated key-down/release idempotent.
+- [x] Clear held state on explicit clear/focus loss.
+- [x] Wire `AndroidGameplaySceneView` key events to the adapter, make the view focusable and expose held mask/state for the input dispatcher.
+- [x] Add Robolectric coverage for physical key dispatch and focus-loss cleanup; existing adapter tests cover mapping, overlaps and clear behavior.
+- [ ] Verify CI for adapter `3c3478f`, scene-view wiring `dcd3c36`, and tests `a36be70`.
+- [ ] Add a source-backed touch-to-action policy; current touch event only reports logical/world coordinates and must not invent virtual buttons or action zones.
+- [ ] Connect Android adapter snapshots to a production FrameInputProvider after stage/source data and frame cadence are verified.
+
+**Boundary:** physical key input is mapped and held-state tracked; this is not yet a complete playable input path. Touch zones, on-screen controls, action semantics, Activity wiring and production gameplay provider remain open.
