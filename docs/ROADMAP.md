@@ -1414,6 +1414,17 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 
 ### W10.72B-7 CI correction
 
-- [x] Inspect CI #1506 failure: the launcher guard test called `getChildAt(int)` on a value statically typed as `View`; the Android API exposes that method on `ViewGroup`.
+- [x] Inspect CI #1507 failure: the launcher guard test called `getChildAt(int)` on a value statically typed as `View`; the Android API exposes that method on `ViewGroup`.
 - [x] Correct the test by explicitly casting the content root to `ViewGroup` before inspecting its child.
-- [ ] Verify corrected launcher guard and complete CI for the latest roadmap update.
+- [x] Verify CI #1509 passed on commit `950ff5d`; launcher guard, unit tests, debug APK and artifact upload succeeded.
+
+
+### W10.72B-8 — Host input-state handoff contract
+
+- [x] Audit the scene View's existing key/touch reset behavior: focus loss and detach clear state, but the host had no explicit public reset seam for Activity pause.
+- [x] Add `clearInputState()` to clear physical held keys and active touch pointer bookkeeping as one idempotent operation.
+- [x] Route window-focus loss and View detach through the same reset method to keep teardown behavior consistent.
+- [x] Add tests for clearing simultaneous physical-key and multitouch state and repeated reset calls.
+- [ ] Verify CI for input-state handoff implementation and roadmap update.
+
+**Host contract:** when a future Activity integration receives `onPause()`, it must call `sceneView.clearInputState()` before pausing the runtime/frame driver. This prevents held directions or stale pointers from surviving a host interruption. This milestone does not invent touch actions or connect a synthetic frame provider.
