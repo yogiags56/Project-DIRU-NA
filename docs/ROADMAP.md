@@ -1374,7 +1374,9 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [x] Add focus-loss cleanup coverage with multiple active pointers.
 - [x] Add per-pointer letterbox classification coverage.
 - [x] Assert cancellation state is already cleared when the listener receives ACTION_CANCEL.
-- [ ] Verify complete CI run for this hardening commit and roadmap update.
+- [x] Diagnose CI #1500 failure: the new letterbox fixture used x=400, which is inside the 800×480 content viewport, and expected the wrong logical Y coordinate.
+- [x] Correct the fixture to place pointer 8 in the right letterbox bar (x=600); assert world/logical conversion values independently.
+- [ ] Verify the corrected test and complete CI run for this hardening commit and roadmap update.
 - [ ] Validate MotionEvent behavior on a physical Android device.
 
 **Boundary:** this milestone transports raw pointer identity and coordinates only. It does not infer tap meaning, gesture semantics, virtual controls, movement/action mappings, or gameplay hit zones. Those require independently verified source/runtime evidence.
