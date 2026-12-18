@@ -1309,3 +1309,19 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Attach this owner to MainActivity only after a real gameplay frame driver exists; MainActivity remains a placeholder TextView.
 
 **Boundary:** lifecycle bridge is implemented and independently testable, but not yet wired to Activity. No gameplay session is instantiated and no real gameplay frames are produced by the current launcher.
+
+### W10.72B-4 — Explicit Android gameplay frame driver
+
+- [x] Verify CI #1481 passed for AndroidGameLoop and coordinator cleanup.
+- [x] Add `AndroidGameplayFrameDriver` implementing the game-loop frame listener and lifecycle runtime contract.
+- [x] Require an explicit frame-input provider for stage context, input snapshot, hero resource, stage geometry, hierarchy offsets, world/foreground/texture plans, camera and source animation eligibility; do not infer missing source values.
+- [x] Defensively snapshot hierarchy arrays and scene layer lists at the frame-input boundary.
+- [x] Skip a display frame when provider returns null without advancing simulation or publishing a frame.
+- [x] Route each valid frame input through exactly one coordinator update and retain the resulting immutable update.
+- [x] Coordinate pause/resume/close with GameSession and stage-scoped scene cleanup; ignore late frames after close.
+- [x] Add Robolectric tests for one-update publication, null-input no-op, defensive copies, lifecycle pause/resume and terminal close.
+- [ ] Verify CI for driver `f32f60c` and tests `5fd7dac`.
+- [ ] Supply a source-backed production FrameInputProvider and decoded retail hero resource; current tests use synthetic fixtures.
+- [ ] Connect AndroidGameplayLifecycleOwner to this driver and actual Activity/View only after the production provider and gameplay surface exist.
+
+**Boundary:** this creates the explicit update-to-render seam, not the production source-data provider. No retail stage geometry, camera tracking, input policy, sprite flags or cadence are invented. MainActivity remains a temporary TextView launcher; this driver is not yet instantiated by the app.
