@@ -41,6 +41,7 @@ public final class AndroidGameplayRuntimeCoordinator {
     private final HeroAnimationSession heroAnimationSession;
     private final AndroidGameplayScenePublisher publisher;
     private final Thread ownerThread;
+    private boolean closed;
 
     public AndroidGameplayRuntimeCoordinator(GameSession gameSession,
             HeroAnimationSession heroAnimationSession,
@@ -73,6 +74,7 @@ public final class AndroidGameplayRuntimeCoordinator {
             float cameraX,float cameraY,
             boolean heroAnimationTickEligible) {
         assertOwnerThread();
+        if(closed)throw new IllegalStateException("closed gameplay runtime cannot advance");
         if(heroResource==null)throw new IllegalArgumentException("hero resource is required");
         GameSession.TickResult simulation=gameSession.tick(heldKeyMask,inputContext);
         GameplayRenderSnapshot gameplay=gameSession.renderSnapshot();
@@ -92,20 +94,31 @@ public final class AndroidGameplayRuntimeCoordinator {
     /** Pause simulation and suppress hero animator ticks until resumed. */
     public synchronized void pause() {
         assertOwnerThread();
+        if(closed)return;
         gameSession.pause();
     }
 
     /** Resume from the retained simulation and animator state. */
     public synchronized void resume() {
         assertOwnerThread();
+        if(closed)throw new IllegalStateException("closed gameplay runtime cannot resume");
         gameSession.resume();
     }
 
     /** Permanently release stage-scoped scene resources and stop future updates. */
     public synchronized void close() {
         assertOwnerThread();
+        if(closed)return;
+        // Mark terminal before releasing resources so reentrant callers cannot
+        // start another simulation update while teardown is in progress.
+        closed=true;
         gameSession.pause();
         publisher.close();
+    }
+
+    public synchronized boolean isClosed() {
+        assertOwnerThread();
+        return closed;
     }
 
     private void assertOwnerThread(){
