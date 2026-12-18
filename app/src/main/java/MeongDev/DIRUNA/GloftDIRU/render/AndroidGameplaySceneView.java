@@ -4,6 +4,7 @@ import MeongDev.DIRUNA.GloftDIRU.core.LogicalViewport;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -20,6 +21,7 @@ public final class AndroidGameplaySceneView extends View {
     private final AndroidLogicalViewport logicalViewport;
     private final AndroidSpriteCanvasRenderer spriteRenderer;
     private final AndroidTextureCanvasRenderer textureRenderer;
+    private final AndroidLegacyInputAdapter legacyInput = new AndroidLegacyInputAdapter();
     private volatile AndroidGameplaySceneFrame submittedFrame;
     private volatile InputListener inputListener;
     public AndroidGameplaySceneView(Context context){this(context,
@@ -33,7 +35,7 @@ public final class AndroidGameplaySceneView extends View {
         super(context);
         if(viewport==null||sprites==null||textures==null)throw new IllegalArgumentException("viewport and renderers are required");
         logicalViewport=viewport;spriteRenderer=sprites;textureRenderer=textures;
-        setBackgroundColor(Color.BLACK);setWillNotDraw(false);
+        setBackgroundColor(Color.BLACK);setWillNotDraw(false);setFocusable(true);setFocusableInTouchMode(true);
     }
     public void submitFrame(AndroidGameplaySceneFrame frame){
         if(frame==null)throw new IllegalArgumentException("scene frame is required");
@@ -45,6 +47,22 @@ public final class AndroidGameplaySceneView extends View {
     public int cachedSpriteBitmapCount(){return spriteRenderer.cachedBitmapCount();}
     public int cachedTextureBitmapCount(){return textureRenderer.cachedBitmapCount();}
     public void setInputListener(InputListener listener){inputListener=listener;}
+    /** Snapshot of currently held physical keys in the source game's mask space. */
+    public int heldLegacyInputMask(){return legacyInput.snapshotMask();}
+    /** Read-only-by-convention access for the source-compatible dispatcher. */
+    public MeongDev.DIRUNA.GloftDIRU.core.input.HeldKeyState heldLegacyKeyState(){return legacyInput.heldKeyState();}
+    @Override public boolean onKeyDown(int keyCode,KeyEvent event){
+        if(legacyInput.keyDown(keyCode))return true;
+        return super.onKeyDown(keyCode,event);
+    }
+    @Override public boolean onKeyUp(int keyCode,KeyEvent event){
+        if(legacyInput.keyUp(keyCode))return true;
+        return super.onKeyUp(keyCode,event);
+    }
+    @Override public void onWindowFocusChanged(boolean hasWindowFocus){
+        super.onWindowFocusChanged(hasWindowFocus);
+        if(!hasWindowFocus)legacyInput.clear();
+    }
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);AndroidGameplaySceneFrame frame=submittedFrame;if(frame==null)return;
         try(AndroidLogicalViewport.Frame ignored=logicalViewport.beginFrame(canvas,frame.cameraX(),frame.cameraY())){
@@ -75,6 +93,6 @@ public final class AndroidGameplaySceneView extends View {
         listener.onSceneTouch(new Touch(event.getActionMasked(),event.getPointerId(pi),x,y,inside));return true;
     }
     @Override protected void onDetachedFromWindow(){
-        submittedFrame=null;spriteRenderer.clear();textureRenderer.clear();super.onDetachedFromWindow();
+        legacyInput.clear();submittedFrame=null;spriteRenderer.clear();textureRenderer.clear();super.onDetachedFromWindow();
     }
 }
