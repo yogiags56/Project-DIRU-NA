@@ -1376,7 +1376,7 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [x] Assert cancellation state is already cleared when the listener receives ACTION_CANCEL.
 - [x] Diagnose CI #1500 failure: the new letterbox fixture used x=400, which is inside the 800×480 content viewport, and expected the wrong logical Y coordinate.
 - [x] Correct the fixture to place pointer 8 in the right letterbox bar (x=600); assert world/logical conversion values independently.
-- [ ] Verify the corrected test and complete CI run for this hardening commit and roadmap update.
+- [x] Verify CI #1502 passed on commit `cbd40ace`; corrected letterbox fixture and all hardening tests passed.
 - [ ] Validate MotionEvent behavior on a physical Android device.
 
 **Boundary:** this milestone transports raw pointer identity and coordinates only. It does not infer tap meaning, gesture semantics, virtual controls, movement/action mappings, or gameplay hit zones. Those require independently verified source/runtime evidence.
@@ -1393,6 +1393,20 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [x] Clear active pointer bookkeeping when the input listener is removed or replaced; the new observer must not inherit an unobserved DOWN stream.
 - [x] Ignore events when no listener is installed and ensure stale pointer state is not retained.
 - [x] Add regression coverage for listener removal during multitouch, listener replacement during an active stream, and View detach cleanup.
-- [ ] Verify complete CI for implementation, tests and roadmap update.
+- [x] Verify CI #1505 passed on commit `6be2853`; Core JVM tests, Android unit tests, debug APK assembly and artifact upload succeeded.
 
 **Boundary:** listener replacement intentionally resets only the view's observation bookkeeping. It does not synthesize CANCEL or infer gesture meaning for either listener. Touch-to-gameplay action mapping remains blocked on source evidence.
+
+
+### W10.72B-7 — Activity integration audit (safe boundary)
+
+- [x] Inspect `MainActivity`: it remains an informational `TextView` launcher and does not construct a gameplay runtime, frame driver, loop, lifecycle owner or scene view.
+- [x] Inspect `AndroidManifest.xml`: launcher Activity is exported and has no declared orientation or configuration-change policy; do not infer a gameplay orientation requirement from the initial logical viewport.
+- [x] Confirm the lifecycle owner and frame driver are independently testable seams, but no production `FrameInputProvider` or source-backed retail scene is available to instantiate.
+- [x] Add a Robolectric guard test that verifies the launcher remains a placeholder and displays the initial 240×320 logical viewport; this prevents accidentally presenting a synthetic demo as playable retail gameplay.
+- [ ] Verify CI for launcher boundary test and roadmap update.
+- [ ] Implement actual Activity/View lifecycle wiring only after a production frame provider, scene view ownership, and source-backed input policy are available.
+
+**Integration decision:** do not connect `AndroidGameplayLifecycleOwner` to `MainActivity` yet. Wiring a loop without a legitimate production provider would create an empty or synthetic gameplay shell and imply a level of integration that the repository does not have. Keep Activity lifecycle callbacks, Choreographer scheduling, scene view ownership, and runtime close order as an explicit future integration task.
+
+**Current app truth:** the debug APK builds, but the launcher is not a playable Diamond Rush port. The source-independent render/input seams are implemented and tested separately.
