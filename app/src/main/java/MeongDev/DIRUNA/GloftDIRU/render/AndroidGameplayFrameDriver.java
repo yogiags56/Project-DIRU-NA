@@ -88,6 +88,7 @@ public final class AndroidGameplayFrameDriver
     private final Thread ownerThread;
     private boolean paused;
     private boolean closed;
+    private boolean frameInProgress;
     private AndroidGameplayRuntimeCoordinator.Update lastUpdate;
 
     public AndroidGameplayFrameDriver(AndroidGameplayRuntimeCoordinator coordinator,
@@ -103,17 +104,27 @@ public final class AndroidGameplayFrameDriver
     @Override public void onFrame(long frameTimeNanos) {
         assertOwnerThread();
         if (closed || paused) return;
-        FrameInput input = inputProvider.provide(frameTimeNanos);
-        if (input == null) return;
-        lastUpdate = coordinator.tickAndPublish(
-                input.stageContextId, input.heldKeyMask, input.inputContext, input.heroResource,
-                input.stageOriginPixelX, input.stageOriginPixelY,
-                input.tileWidthPixels, input.tileHeightPixels,
-                input.moduleIndexWhenNotAnimating, input.compositeFrameIndexWhenNotAnimating,
-                input.parentX, input.parentY, input.heroFlags,
-                input.worldSpritesBeforeHero, input.foregroundSpritesAfterHero,
-                input.texturePlans, input.cameraX, input.cameraY,
-                input.heroAnimationTickEligible);
+        if (frameInProgress) {
+            throw new IllegalStateException("reentrant gameplay frame callback");
+        }
+        frameInProgress = true;
+        try {
+            FrameInput input = inputProvider.provide(frameTimeNanos);
+            // The provider may synchronously trigger a lifecycle transition.
+            // Never advance gameplay after pause/close has occurred.
+            if (closed || paused || input == null) return;
+            lastUpdate = coordinator.tickAndPublish(
+                    input.stageContextId, input.heldKeyMask, input.inputContext, input.heroResource,
+                    input.stageOriginPixelX, input.stageOriginPixelY,
+                    input.tileWidthPixels, input.tileHeightPixels,
+                    input.moduleIndexWhenNotAnimating, input.compositeFrameIndexWhenNotAnimating,
+                    input.parentX, input.parentY, input.heroFlags,
+                    input.worldSpritesBeforeHero, input.foregroundSpritesAfterHero,
+                    input.texturePlans, input.cameraX, input.cameraY,
+                    input.heroAnimationTickEligible);
+        } finally {
+            frameInProgress = false;
+        }
     }
 
     @Override public void pause() {
