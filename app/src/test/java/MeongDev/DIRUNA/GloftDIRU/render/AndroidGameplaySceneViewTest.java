@@ -269,12 +269,13 @@ public final class AndroidGameplaySceneViewTest {
         view.onTouchEvent(down);down.recycle();
         MotionEvent pointerDown=multiPointerEvent(0,2,
                 MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),
-                new int[]{5,8},new float[]{235,400},new float[]{100,240});
+                new int[]{5,8},new float[]{235,600},new float[]{100,240});
         view.onTouchEvent(pointerDown);
         assertTrue(seen[0].insideViewportAt(0));
         assertFalse(seen[0].insideViewportAt(1));
         assertEquals(10f,seen[0].logicalXAt(0),0.001f);
-        assertEquals(120f,seen[0].logicalYAt(1),0.001f);
+        assertEquals(253.33334f,seen[0].logicalXAt(1),0.01f);
+        assertEquals(160f,seen[0].logicalYAt(1),0.001f);
         pointerDown.recycle();
     }
 
