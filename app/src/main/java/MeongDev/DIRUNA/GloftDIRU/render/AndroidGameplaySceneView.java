@@ -140,11 +140,13 @@ public final class AndroidGameplaySceneView extends View {
         }
         int actionIndex=count==0?0:Math.min(Math.max(0,event.getActionIndex()),count-1);
         int actionPointerId=count==0?-1:event.getPointerId(actionIndex);
-        listener.onSceneTouch(new Touch(action,actionPointerId,ids,xs,ys,inside));
+        // Commit pointer bookkeeping before invoking client code so a listener
+        // exception cannot strand a released/cancelled pointer in the view.
         if(action==MotionEvent.ACTION_POINTER_UP&&actionPointerId!=-1)
             activeTouchPointerIds.remove(actionPointerId);
         else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)
             activeTouchPointerIds.clear();
+        listener.onSceneTouch(new Touch(action,actionPointerId,ids,xs,ys,inside));
         return true;
     }
     @Override protected void onDetachedFromWindow() {
