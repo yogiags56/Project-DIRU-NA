@@ -1440,3 +1440,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI for runtime ownership hardening and roadmap update.
 
 **Ownership boundary:** coordinator close releases publisher-owned stage textures and clears the scene view through publisher teardown. View detach independently clears view-owned input state, frame reference and renderer caches. Activity must stop the loop before closing the frame driver/runtime; no Activity wiring is added until a production frame provider and source-backed scene exist.
+
+
+### W10.72B-10 — Scene resource teardown audit
+
+- [x] Audit stage-switch behavior: publisher clears the visible frame and View-owned bitmap caches before releasing the previous stage's texture context.
+- [x] Audit View detach: it clears held input, submitted frame, sprite bitmap cache and texture bitmap cache.
+- [x] Identify missing publisher terminal state: after `close()`, direct callers could previously publish another scene frame.
+- [x] Add terminal closed state to publisher; both ordinary and hero publication reject after close.
+- [x] Make publisher close idempotent and verify active stage context is released while unrelated registry contexts remain intact.
+- [x] Add regression tests for repeated close and rejection of both publication APIs after teardown.
+- [ ] Verify CI for publisher teardown hardening and roadmap update.
+
+**Resource ownership:** publisher releases stage-scoped texture registry entries; scene View clears renderer-owned bitmap caches and the submitted frame; renderer caches own/recycle their retained Android bitmaps. Publisher close is now terminal, while View detach remains an independent terminal cleanup path for View-owned resources.
