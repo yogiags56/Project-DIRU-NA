@@ -71,8 +71,8 @@ public final class AndroidTextureCanvasRendererTest {
     @Test public void memoryPressureTrimsBothRendererCachesAndCompleteClearsThem(){
         AndroidGameplaySceneView view=new AndroidGameplaySceneView(RuntimeEnvironment.getApplication(),
                 new AndroidLogicalViewport(new LogicalViewport(4,4)),
-                new AndroidSpriteCanvasRenderer(new AndroidSpriteBitmapCache(64)),
-                new AndroidTextureCanvasRenderer(new AndroidTextureBitmapCache(64)));
+                new AndroidSpriteCanvasRenderer(new AndroidSpriteBitmapCache(16)),
+                new AndroidTextureCanvasRenderer(new AndroidTextureBitmapCache(16)));
         view.measure(View.MeasureSpec.makeMeasureSpec(4,View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(4,View.MeasureSpec.EXACTLY));
         view.layout(0,0,4,4);
