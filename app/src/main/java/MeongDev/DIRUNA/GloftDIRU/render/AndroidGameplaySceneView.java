@@ -77,6 +77,32 @@ public final class AndroidGameplaySceneView extends View {
         submittedFrame=null;spriteRenderer.clear();textureRenderer.clear();postInvalidate();
     }
     public AndroidGameplaySceneFrame submittedFrame(){return submittedFrame;}
+    /**
+     * Respond to Android memory pressure by trimming renderer-owned bitmap caches.
+     * Invoke from the host's ComponentCallbacks2.onTrimMemory callback on the
+     * main/render thread. Returns the number of cache entries evicted.
+     */
+    public int trimRenderCaches(int trimLevel) {
+        long spriteBudget=spriteRenderer.bitmapCacheBudgetBytes();
+        long textureBudget=textureRenderer.bitmapCacheBudgetBytes();
+        float retainedFraction;
+        if(trimLevel>=android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
+            retainedFraction=0f;
+        } else if(trimLevel>=android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+                || trimLevel>=android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+                || trimLevel>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            retainedFraction=0.25f;
+        } else if(trimLevel>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            retainedFraction=0.5f;
+        } else if(trimLevel>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE) {
+            retainedFraction=0.75f;
+        } else {
+            return 0;
+        }
+        int removed=spriteRenderer.trimToBytes((long)(spriteBudget*retainedFraction));
+        removed+=textureRenderer.trimToBytes((long)(textureBudget*retainedFraction));
+        return removed;
+    }
     public int cachedBitmapCount(){return spriteRenderer.cachedBitmapCount()+textureRenderer.cachedBitmapCount();}
     public int cachedSpriteBitmapCount(){return spriteRenderer.cachedBitmapCount();}
     public int cachedTextureBitmapCount(){return textureRenderer.cachedBitmapCount();}
