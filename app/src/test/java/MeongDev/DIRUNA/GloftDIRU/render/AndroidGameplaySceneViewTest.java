@@ -376,4 +376,55 @@ public final class AndroidGameplaySceneViewTest {
         assertEquals(0,view.heldLegacyInputMask());
         assertEquals(0,view.activeTouchPointerCount());
     }
+
+    @Test public void repeatedTrimRedrawAndSceneReplacementNeverResurrectsStaleFrames() {
+        AndroidGameplaySceneView view=view(240,320);
+        DemoSpriteModuleImage red=DemoSpriteModuleImage.of(1,1,new int[]{Color.RED});
+        DemoSpriteModuleImage green=DemoSpriteModuleImage.of(1,1,new int[]{Color.GREEN});
+        Bitmap target=Bitmap.createBitmap(240,320,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(target);
+
+        for(int cycle=0;cycle<5;cycle++) {
+            DemoSpriteModuleImage image=(cycle%2==0)?red:green;
+            int expectedColor=(cycle%2==0)?Color.RED:Color.GREEN;
+            int x=10+cycle;
+            view.submitFrame(frame(100+cycle,0,0,image,x,20));
+            target.eraseColor(Color.BLACK);
+            view.draw(canvas);
+            assertEquals(expectedColor,target.getPixel(x,20));
+            assertTrue("draw should populate a renderer bitmap cache",
+                    view.cachedBitmapCount()>0);
+
+            view.trimRenderCaches(android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE);
+            assertEquals(0,view.cachedBitmapCount());
+            assertEquals(100+cycle,view.submittedFrame().simulationTick());
+
+            // The immutable source image remains usable after cache eviction.
+            target.eraseColor(Color.BLACK);
+            view.draw(canvas);
+            assertEquals(expectedColor,target.getPixel(x,20));
+            assertTrue(view.cachedBitmapCount()>0);
+
+            view.submitFrame(frame(200+cycle,0,0,red,30+cycle,40));
+            assertEquals(200+cycle,view.submittedFrame().simulationTick());
+            view.clearScene();
+            assertNull(view.submittedFrame());
+            assertEquals(0,view.cachedBitmapCount());
+            target.eraseColor(Color.BLACK);
+            view.draw(canvas);
+            assertEquals("cleared scene must not redraw the previous frame",
+                    Color.BLACK,target.getPixel(x,20));
+        }
+
+        view.submitFrame(frame(999,0,0,green,1,1));
+        target.eraseColor(Color.BLACK);
+        view.draw(canvas);
+        assertTrue(view.cachedBitmapCount()>0);
+        view.onDetachedFromWindow();
+        assertNull(view.submittedFrame());
+        assertEquals(0,view.cachedBitmapCount());
+        assertEquals(0,view.activeTouchPointerCount());
+        target.recycle();
+    }
+
 }
