@@ -20,6 +20,7 @@ public final class AndroidGameplayScenePublisher implements AutoCloseable {
     private final AndroidGameplaySceneView sceneView;
     private final DemoTextureSceneBridge textureBridge;
     private String activeStageContextId;
+    private boolean closed;
 
     public AndroidGameplayScenePublisher(AndroidGameplaySceneView sceneView,
             DemoTextureSceneBridge textureBridge) {
@@ -38,6 +39,7 @@ public final class AndroidGameplayScenePublisher implements AutoCloseable {
             List<DemoSpriteAnimatorDrawPlan> foregroundSpritesAfterHero,
             List<DemoTextureDrawPlan> texturePlans,
             float cameraX, float cameraY) {
+        assertOpen();
         if (stageContextId == null || stageContextId.trim().isEmpty()) {
             throw new IllegalArgumentException("stage context ID is required");
         }
@@ -70,6 +72,7 @@ public final class AndroidGameplayScenePublisher implements AutoCloseable {
             List<DemoSpriteAnimatorDrawPlan> foregroundSpritesAfterHero,
             List<DemoTextureDrawPlan> texturePlans,
             float cameraX, float cameraY) {
+        assertOpen();
         if (stageContextId == null || stageContextId.trim().isEmpty()) {
             throw new IllegalArgumentException("stage context ID is required");
         }
@@ -109,7 +112,18 @@ public final class AndroidGameplayScenePublisher implements AutoCloseable {
         return activeStageContextId;
     }
 
-    @Override public void close() {
+    public synchronized boolean isClosed() {
+        return closed;
+    }
+
+    @Override public synchronized void close() {
+        if (closed) return;
+        // Make teardown terminal before releasing stage-owned resources.
+        closed = true;
         endStage();
+    }
+
+    private void assertOpen() {
+        if (closed) throw new IllegalStateException("closed scene publisher cannot publish");
     }
 }
