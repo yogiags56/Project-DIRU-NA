@@ -1463,6 +1463,17 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [x] Apply conservative cache-retention targets by Android trim severity; complete pressure clears both renderer caches.
 - [x] Verify evicted immutable source images can be rasterized again on the next draw without reusing recycled bitmaps.
 - [x] Add Robolectric coverage for trimming both caches, subsequent redraw/repopulation, and complete cache release.
-- [ ] Verify CI for memory-pressure handling and roadmap update.
+- [x] Verify CI #1522 passed on commit `d6b9c5d`; the initial fixture budget mismatch was corrected and all Android unit tests plus debug APK build succeeded.
 
-**Host integration boundary:** this exposes a deterministic View API; it does not register an application-wide `ComponentCallbacks2` listener or alter Activity ownership. The eventual host should forward Android memory callbacks to `sceneView.trimRenderCaches(level)` on the render/UI thread. No source asset or gameplay policy is inferred.
+**Host integration boundary:** this exposes a deterministic View API; application callback registration is covered by W10.72B-12. No source asset or gameplay policy is inferred.
+
+
+### W10.72B-12 — Android application memory callback registration
+
+- [x] Add an application-context `ComponentCallbacks2` adapter that registers against Android memory callbacks and forwards trim levels to `AndroidGameplaySceneView.trimRenderCaches()`.
+- [x] Route legacy `onLowMemory()` to the strongest cache trim; configuration changes do not discard immutable source images.
+- [x] Enforce registration-thread use and make callback unregistration idempotent through `close()`.
+- [x] Add Robolectric coverage for trim forwarding, bitmap repopulation, low-memory clearing, callback close, and thread enforcement.
+- [ ] Verify CI for callback registration and roadmap update.
+
+**Host integration boundary:** the adapter is ready for a future scene host to own. It is not instantiated by `MainActivity`, which remains a placeholder because a production frame provider and source-backed gameplay scene are not available. The owner must close the adapter when the scene host is permanently released. No Activity lifecycle or synthetic gameplay wiring is introduced.
