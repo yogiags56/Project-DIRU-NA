@@ -67,4 +67,39 @@ public final class AndroidTextureCanvasRendererTest {
         AndroidGameplaySceneFrame frame=new AndroidGameplaySceneFrame(new DemoGameplayRenderFrame(0,Collections.emptyList()),0,0,plans);
         plans.clear();assertEquals(1,frame.textureDrawPlanCount());
     }
+
+    @Test public void memoryPressureTrimsBothRendererCachesAndCompleteClearsThem(){
+        AndroidGameplaySceneView view=new AndroidGameplaySceneView(RuntimeEnvironment.getApplication(),
+                new AndroidLogicalViewport(new LogicalViewport(4,4)),
+                new AndroidSpriteCanvasRenderer(new AndroidSpriteBitmapCache(64)),
+                new AndroidTextureCanvasRenderer(new AndroidTextureBitmapCache(64)));
+        view.measure(View.MeasureSpec.makeMeasureSpec(4,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(4,View.MeasureSpec.EXACTLY));
+        view.layout(0,0,4,4);
+        DemoTextureImage texture=texture(2,2,Color.RED,Color.GREEN,Color.BLUE,Color.WHITE);
+        DemoSpriteModuleImage sprite=DemoSpriteModuleImage.of(2,2,
+                new int[]{Color.RED,Color.GREEN,Color.BLUE,Color.WHITE});
+        AndroidGameplaySceneFrame frame=new AndroidGameplaySceneFrame(
+                new DemoGameplayRenderFrame(1,Collections.singletonList(
+                        DemoSpriteAnimatorDrawPlan.module(sprite,0,0,0))),0,0,
+                Collections.singletonList(DemoTextureDrawPlan.at(texture,0,0)));
+        view.submitFrame(frame);
+        Bitmap target=Bitmap.createBitmap(4,4,Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(target));
+        assertEquals(2,view.cachedBitmapCount());
+        assertEquals(2,view.trimRenderCaches(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
+        assertEquals(0,view.cachedBitmapCount());
+        // Drawing after eviction recreates cache entries from immutable source images.
+        view.draw(new Canvas(target));
+        assertEquals(2,view.cachedBitmapCount());
+        view.trimRenderCaches(android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE);
+        assertEquals(0,view.cachedBitmapCount());
+        target.recycle();
+    }
+
+    @Test public void unknownOrLowPressureLevelDoesNotEvictCache(){
+        AndroidGameplaySceneView view=new AndroidGameplaySceneView(RuntimeEnvironment.getApplication());
+        assertEquals(0,view.trimRenderCaches(0));
+        assertEquals(0,view.cachedBitmapCount());
+    }
 }
