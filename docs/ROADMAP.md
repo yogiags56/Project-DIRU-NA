@@ -1453,3 +1453,16 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI for publisher teardown hardening and roadmap update.
 
 **Resource ownership:** publisher releases stage-scoped texture registry entries; scene View clears renderer-owned bitmap caches and the submitted frame; renderer caches own/recycle their retained Android bitmaps. Publisher close is now terminal, while View detach remains an independent terminal cleanup path for View-owned resources.
+
+
+### W10.72B-11 — Android renderer memory-pressure handling
+
+- [x] Audit bounded sprite and texture LRU caches and their transient-bitmap ownership paths.
+- [x] Add texture-renderer trimming to complement existing sprite-cache trimming.
+- [x] Add a scene View memory-pressure entry point for the host's `ComponentCallbacks2.onTrimMemory()` callback.
+- [x] Apply conservative cache-retention targets by Android trim severity; complete pressure clears both renderer caches.
+- [x] Verify evicted immutable source images can be rasterized again on the next draw without reusing recycled bitmaps.
+- [x] Add Robolectric coverage for trimming both caches, subsequent redraw/repopulation, and complete cache release.
+- [ ] Verify CI for memory-pressure handling and roadmap update.
+
+**Host integration boundary:** this exposes a deterministic View API; it does not register an application-wide `ComponentCallbacks2` listener or alter Activity ownership. The eventual host should forward Android memory callbacks to `sceneView.trimRenderCaches(level)` on the render/UI thread. No source asset or gameplay policy is inferred.
