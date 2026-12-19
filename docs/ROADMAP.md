@@ -953,3 +953,538 @@ Do not mark the workflow green until all required steps finish successfully.
 - [ ] Verify the corrected current head with Core JVM tests, Android storage tests, and APK assembly
 
 **CI status:** Workflow #725 failed on a test expectation only. The implementation's ring-buffer wrap rule matches the source; the test assertion was wrong. Do not mark the new head green until its own CI completes.
+
+## DIRU-NA-DEV-003 — Rendering and runtime integration milestones
+
+The following W10 milestones track native rendering integration. A milestone is complete only when implementation and stated tests are present; source audit, CI success, retail-asset validation, and physical-device validation are separate evidence levels.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| W10.58 | Audit texture image resource boundary and legacy source usage | Complete — static source audit |
+| W10.59 | Context-scoped texture registry and archive resource provider | Complete — CI passed, merged |
+| W10.60 | Android texture bitmap cache and Canvas renderer | Implemented — unit/Robolectric coverage |
+| W10.61 | Texture resource-to-scene bridge | Implemented — CI passed; PR #3 open |
+| W10.62 | Angkor /0.f chunk 3, palette 0, first image, texture slot 8 manifest and bridge | Implemented — CI passed |
+| W10.63 | Pure hero animation selector from AUDIT-008 | Implemented — CI passed |
+| W10.64 | Hero resource loading and animator-slot lifecycle integration | Implemented — CI passed |
+| W10.65 | Hero animation session and timeline lifecycle | Implemented — CI passed |
+| W10.66 | Hero scene draw-plan integration from gameplay snapshot and animation session | Implemented — 5 focused tests and full 869-test core suite passed in #1392 |
+| W10.67 | Camera/viewport touch-coordinate integration audit | Implemented — camera-offset touch regression included in Android unit tests; CI #1395 passed |
+| W10.68 | First integrated gameplay scene frame factory and painter-order composition | Implemented — CI #1398 passed |
+| W10.69 | Stage publication and context-scoped resource lifecycle | Implemented — CI #1401 passed; 869 core tests, Android unit tests and debug APK succeeded |
+| W10.70 | Hero animation snapshot to stage-aware Android publisher integration | In progress — `publishWithHero` and Robolectric coverage added; CI #1402 pending |
+| W10.72B-6 | Android multitouch pointer snapshot foundation | Implemented — immutable per-event pointer snapshots, stable IDs, all-pointer MOVE coordinates, pointer-up/cancel cleanup; CI #1497 passed |
+| W10.72B-6A | Touch pointer lifecycle hardening and roadmap audit | In progress — final-UP/focus-loss/letterbox/observer-order regressions added; CI pending |
+
+### Current evidence boundaries
+
+- Hero source audit identifies /o.f chunk 0, hero animator slot 0, and palette selection iByteArr[8] - 4. Optional /o.f chunk 1 is a separate auxiliary animator in slot 3.
+- The hero selector is a pure reconstruction of the observed gVoid(int) numeric override table. Animation IDs remain opaque; no semantic names or visual matches are inferred.
+- The Android scene host paints texture plans before foreground sprite plans and applies camera/viewport transforms. W10.66 now provides a renderer-neutral hero plan factory, but the production gameplay-session-to-Android-frame publication path is still not connected.
+- The Angkor texture manifest records resource provenance only. It does not establish stage-specific placement coordinates, qualifying player-layer cells, or full repeated 264x264 composition.
+- CI success does not prove retail asset availability or visual parity on a physical device. Those require separate lawful fixtures and runtime checks.
+
+### Branch and pull-request policy
+
+Continue the active work on dev-003w10-61-texture-scene-integration and existing PR #3. Do not create a branch or pull request for each W10 milestone. Do not merge PR #3 without explicit user authorization.
+
+## CI failure remediation — W10.63/W10.65
+
+- Runs #1368 and #1369 completed with `:core:test` failures. They were not Maven Central HTTP 429 failures; Gradle reports failing tests.
+- The workflow did not preserve `core/build/reports/tests/test` or `core/build/test-results/test` on failure, so the exact failing test names were not available from the retained job log/artifacts.
+- The Android workflow now uploads those two report directories with `if: always()` immediately after `:core:test`, so subsequent failures retain actionable diagnostics.
+- Runs #1364/#1367 also had a separate dependency/infrastructure failure class. Keep those distinct from assertion failures.
+- Run #1374 produced retained JUnit XML for 864 tests: 864 passed, 0 failures, 0 errors, 0 skipped. The W10.63 selector (8 tests), W10.65 session (6 tests), and W10.64 hero manifest (5 tests) all passed. The earlier #1368/#1369 failures are not reproduced on this newer commit; their original exact failing test names remain unavailable because those runs predated report retention.
+
+## CI retry diagnosis — runs #1376/#1377
+
+- Both runs failed during dependency resolution, not during compilation or assertions.
+- #1376 was blocked while downloading `org.robolectric:nativeruntime-dist-compat:1.0.16` from Maven Central (HTTP 429).
+- #1377 was blocked while resolving Android Gradle Plugin transitive dependencies, including `org.bouncycastle:bc-jdk18on-bom:1.80.2`, also due to Maven Central HTTP 429.
+- Workflow now has a concurrency group keyed by pull-request head ref or branch name, with `cancel-in-progress: true`, to avoid duplicate push/PR builds downloading the same dependency graph simultaneously.
+- Gradle invocations are limited to two workers to reduce concurrent dependency pressure.
+- Runs #1378/#1379 are the first verification of this mitigation. Do not classify them as passing until completed.
+
+## W10.66 — Hero scene draw-plan integration
+
+- Added `HeroSceneDrawPlanFactory` to join `GameplayRenderSnapshot`, `HeroAnimationSession.Snapshot`, decoded `DemoSpriteResource`, and `DemoSpriteAnimatorFrameResolver`.
+- The factory derives ordinary movement pixel projection from `PlayerMotionState` and the existing 18 -> 12 -> 6 -> 0 progress clock.
+- Stage origin and tile width/height are explicit inputs. No retail tile size, map origin, or stage-specific coordinates are guessed.
+- Hierarchy offsets and animation-frame composition remain delegated to the existing resolver.
+- Added tests for stationary placement, right/up interpolation, hierarchy offsets, and invalid inputs.
+- W10.66 is implementation-present but not complete until CI passes. This is a renderer-neutral draw plan; it is not yet proof of a live Android gameplay session or visual parity.
+
+
+### W10.66 verification — GitHub Actions #1392
+
+- [x] Core JVM suite: 869 tests passed, 0 failures, 0 errors, 0 skipped (verified from retained JUnit XML artifact)
+- [x] HeroSceneDrawPlanFactoryTest: all 5 focused tests passed
+- [x] HeroAnimationSelectorTest: all 8 tests passed
+- [x] HeroAnimationSessionTest: all 6 tests passed
+- [x] Android storage unit tests and debug APK artifact upload completed successfully
+- [x] Gradle dependency cache and bounded retry workflow completed successfully on this run
+
+### W10.67 audit finding — camera-aware touch coordinates
+
+- [x] Found a coordinate-space bug in AndroidGameplaySceneView: insideViewport was tested using world coordinates after camera offset, incorrectly marking visible touches outside the viewport when the camera was nonzero.
+- [x] Changed hit classification to test viewport-local coordinates before adding camera translation; event coordinates remain world-space for gameplay input.
+- [x] Added Robolectric regression test for a nonzero camera offset.
+- [ ] Validate the W10.67 correction with the current PR workflow before marking this milestone complete.
+
+
+### W10.67 verification — GitHub Actions #1395
+
+- [x] Core JVM tests: 869 passed, 0 failures, 0 skipped.
+- [x] Android unit tests passed, including `cameraOffsetDoesNotMakeVisibleViewportTouchAnOutsideTouch`.
+- [x] Debug APK assembled and uploaded.
+- [x] Confirmed this validates viewport hit classification and camera translation as separate coordinate spaces; it does not validate retail camera-follow behavior.
+
+### W10.68 — Android gameplay scene frame factory
+
+- Added `AndroidGameplaySceneFrameFactory` to publish one `GameplayRenderSnapshot` as an immutable `AndroidGameplaySceneFrame`.
+- Supports a resolved hero plan or resolves it directly through `HeroSceneDrawPlanFactory` using the supplied animation snapshot and decoded hero resource.
+- Defines painter order as texture layers (rendered by the scene host first), world sprites behind hero, hero, then foreground sprites.
+- Snapshots mutable input list structures and rejects null plans / invalid scene inputs.
+- Added tests for tick/camera preservation, painter order, defensive list snapshot, and invalid inputs.
+- [ ] CI verification for W10.68 source and tests is pending; this is scene-frame composition, not yet a production stage/game-session owner or retail-asset proof.
+
+
+### W10.68 verification — GitHub Actions #1398
+
+- [x] Core JVM tests and Android unit tests passed.
+- [x] Debug APK assembled and uploaded (`diamond-rush-debug`, artifact ID `16804008969`, 1,073,164 bytes).
+- [x] `AndroidGameplaySceneFrameFactory` and its tests are included in the Android unit-test source set; workflow completed successfully.
+- [ ] Current report artifact contains core test diagnostics only; do not infer an exact Android test count from this run.
+
+### W10.69 — Stage-aware scene publisher
+
+- Added `AndroidGameplayScenePublisher` to atomically build and publish a scene frame, track the active stage context, and clear the prior frame/release its texture context when switching stages.
+- Added `endStage()` / `close()` cleanup.
+- Added tests for stage switch, scoped cleanup, and invalid-frame preservation.
+- [ ] CI verification pending. This does not yet own the actual game simulation loop or decode stage assets itself.
+
+
+### W10.69 verification — GitHub Actions #1401
+
+- [x] Core JVM: 869 tests across 141 JUnit XML suites; 0 failures, 0 errors, 0 skipped.
+- [x] Android unit tests passed.
+- [x] Debug APK assembled and uploaded (artifact `diamond-rush-debug`, ID `16896513984`, 1,073,773 bytes).
+- [x] Stage publisher tests are included in the Android unit-test task and the workflow succeeded.
+
+### W10.70 — Hero snapshot publication path
+
+- Added `AndroidGameplayScenePublisher.publishWithHero(...)`: takes the immutable gameplay snapshot, hero animation snapshot and decoded hero resource; resolves the hero plan using explicit stage origin/tile geometry; then publishes through the existing stage-aware cleanup path.
+- Added Robolectric coverage for hero resolution, frame publication, stage identity and camera preservation.
+- [ ] CI #1402 verification pending.
+- Scope remains intentionally explicit: the game loop must still supply snapshots, decoded resources, world/foreground plans, camera values and source-verified geometry. This does not yet automate the entire simulation loop or prove retail stage placement.
+
+
+## DEV-003 W10.71 — GameSession-to-scene orchestration
+
+- [x] Add Android runtime coordinator that advances one `GameSession` tick and captures its immutable `GameplayRenderSnapshot`.
+- [x] Advance the supplied `HeroAnimationSession` once for that coordinator update.
+- [x] Resolve the hero draw plan and publish it through the stage-aware scene publisher.
+- [x] Assert that the published frame simulation tick matches the gameplay snapshot tick.
+- [x] Add Robolectric integration coverage for movement start, movement advancement, snapshot/frame tick consistency, and submitted-frame identity.
+- [x] GitHub Actions run #1407 passed on branch head `56fe0773e27749419fc43931bfda0360b4d6a580`: Core JVM tests, Android storage unit tests, debug APK assembly, and artifact upload all succeeded.
+- [ ] Integrate source-verified animation selection/cadence, stage geometry, camera tracking, and world/foreground providers; these remain explicit caller inputs.
+- [ ] Validate against legally usable original assets and original-runtime observations; no retail visual-parity claim is made at this stage.
+
+### W10.71 verification — GitHub Actions #1407
+
+- [x] Core JVM test task completed successfully.
+- [x] Android storage unit tests completed successfully.
+- [x] Android debug APK assembled and uploaded (`diamond-rush-debug`, artifact ID `16911323030`, 1,075,218 bytes; SHA-256 `c83df736343a2850b1d3ff6a9b5d63fb3c1d719425c6a2d56936a4660e27104f`).
+- [x] Workflow run completed with `success` on 2026-12-15.
+- [ ] Physical-device runtime validation and source-verified animation cadence, stage geometry, camera tracking, and world/foreground providers remain outstanding.
+
+## DEV-003 W10.72 — Runtime provider integration readiness
+
+- [x] Audit the current runtime coordinator, GameSession, hero selector/session, texture manifest/bridge, camera evidence, and Android launcher.
+- [x] Confirm W10.71 ticks a supplied hero animation session but does not derive selector inputs from gameplay state.
+- [x] Confirm camera-follow and scripted transitions still lack a wired source-backed controller; small-stage clamp policy and update cadence remain open.
+- [x] Confirm the Angkor texture binding has provenance but no audited full-stage coordinate/placement provider.
+- [x] Confirm MainActivity remains a status TextView; no Activity-to-gameplay lifecycle loop is wired.
+- [ ] W10.72A: complete source call-site and cadence tracing before defining provider inputs.
+- [ ] W10.72B: implement deterministic source-backed hero, camera, stage-layout, world and foreground providers.
+- [ ] W10.72C: integrate Activity lifecycle, input, scheduler, and device validation.
+- [ ] Do not claim a playable game or retail visual parity from CI/APK assembly alone.
+
+**Readiness report:** [DEV-003W10.72 Runtime Provider Integration Readiness Audit](DEV-003W10-72_RUNTIME_PROVIDER_READINESS_AUDIT.md). W10.72 remains in audit/provider-contract stage; no speculative runtime behavior has been added.
+
+### W10.72A — Hero animation and camera source trace
+
+- [x] Trace the central hero selector and record confirmed gameplay caller contexts.
+- [x] Confirm selector guard/precedence, environment overrides, below-tile mapping and auxiliary sentinel 1000 behavior.
+- [x] Trace sprite animator frame-duration, frame reset and loop semantics.
+- [x] Trace normal camera-follow anchor, threshold, smoothing and bounds.
+- [x] Trace the separate scripted camera interpolation path and one interaction transition target.
+- [x] Correct HeroAnimationSession so sentinel 1000 does not replace the hero animation ID; add a regression assertion.
+- [ ] Exhaustively map selector call sites, YVoid tick suppression, and top-level update cadence.
+- [ ] Add selector/camera synthetic tests and validate against original runtime evidence.
+
+**Evidence report:** [W10.72A Hero Animation & Camera Source Trace](DEV-003W10-72A_HERO_ANIMATION_CAMERA_SOURCE_TRACE.md). The code fix is committed; CI verification remains pending.
+
+### W10.72A follow-up — selector guard fidelity
+
+- [x] Implement the three source early-return guards: current hero animation 19, `kInt & 0x4000`, and `kInt & 0x0800`.
+- [x] Add regression tests proving a rejected selector request has no hero timeline, auxiliary animator, flag, or timer side effects.
+- [ ] Verify CI for selector implementation and test commits.
+
+**Fix:** `d438aabe8b1a72cbaeb1cb2a85d258d7f6e53002`; **tests:** `dd4c3b0b7b22296dfc0071ba85f9595f51167ca8`.
+
+### W10.72A-2 — YVoid animation cadence gate
+
+- [x] Confirm player update invokes `YVoid()` after movement/state update and independently of rendering.
+- [x] Confirm animator slot selection: slot 0 normally, slot 3 while `kInt & 0x4000` is active.
+- [x] Confirm completed-animation branches for IDs 19, 20–23, and 30–33 suppress the animator tick for that update.
+- [x] Add `HeroAnimationSession.tick(boolean eligible)` so a false source gate preserves the timeline.
+- [x] Pass explicit tick eligibility through Android runtime coordinator and add Robolectric coverage for a held animation timeline.
+- [ ] Derive eligibility from a complete native hero state machine rather than a caller-supplied boolean.
+- [ ] Implement and test auxiliary slot-3 lifecycle and state handoff.
+- [ ] Verify CI for commits `9815b7f`, `801ce49`, and `538276d`.
+
+**Source trace:** [W10.72A Hero Animation & Camera Source Trace](DEV-003W10-72A_HERO_ANIMATION_CAMERA_SOURCE_TRACE.md). This is a cadence-control seam, not a claim that the full legacy state machine is ported.
+
+### W10.72A-3 — Auxiliary animator lifecycle
+
+- [x] Confirm source constructs hero slot 0 and fire slot 3 from separate sprite resources (`i.java:4695–4715`).
+- [x] Add independent auxiliary animation timeline and active/completion-pending states.
+- [x] Add explicit state-machine handoff API; caller supplies the next hero animation derived from source `cInt()`.
+- [x] Keep slot-3 frame timing bound to its own metadata and add a differing-duration regression fixture.
+- [x] Represent optional fire-resource availability and reject sentinel 1000 when slot 3 is unavailable.
+- [ ] Derive the complete YVoid state transition and `cInt()` result natively.
+- [ ] Wire the separately decoded fire sprite into the production Android resource provider.
+- [ ] Verify CI and all call sites before promoting this milestone.
+
+**Implementation:** `db203529`, `c18df355`, `dd0ffbe`; **tests:** `7e55c1e`, `ee63be9`.
+
+### W10.72A-4 — Source cInt handoff resolver
+
+- [x] Distinguish no-argument player `cInt()` from unrelated static world-index helper.
+- [x] Model `nByte <= 0`: animation 12, sound 2, `aWInt=80`, preserve `kInt` flags, reset `lByte`.
+- [x] Model `nByte > 0`: direction minus one, clear `kInt & 0x70`, `bLong=40L`, reset `lByte`.
+- [x] Preserve selector invocation for zero direction result (-1).
+- [x] Add pure resolver and regression tests; expose side effects as data from `HeroAnimationSession`.
+- [ ] Apply returned flags, timers and sound effects atomically in a source-equivalent gameplay owner.
+- [ ] Add source life-count and full YVoid state to GameSession.
+- [ ] Verify CI for this milestone and audit remaining YVoid branches.
+
+**Implementation:** `4a7cf78`, `fd3d709`, `c300180`; **tests:** `4f28a67`, `9368589`, `461d289`.
+
+### W10.72A-4 follow-up — auxiliary resource safety
+
+- [x] Treat the separately decoded fire sprite as optional, matching the source's conditional slot-3 construction.
+- [x] Reject sentinel 1000 before mutating hero/auxiliary state if fire metadata is unavailable.
+- [x] Reject a new selector request while slot 3 owns the animation lifecycle or awaits handoff.
+- [x] Add regression tests for missing resource and duplicate selection.
+- [ ] Confirm latest GitHub Actions run and investigate any Android/Robolectric dependency-resolution failures.
+
+**Implementation:** `81ec568`; **tests:** `205ec10`.
+
+### W10.72A-4 follow-up — zero-direction sentinel safety
+
+- [x] Identify source positive-lives direction result `-1` when `kInt & 7 == 0`.
+- [x] Prevent negative timeline index access and preserve slot-3 ownership on unresolved sentinel.
+- [x] Add regression coverage for failure atomicity.
+- [ ] Trace legacy `gVoid(-1)` and `setAnimation(-1)` behavior before implementing a native sentinel state.
+
+**Fix:** `59841da`; **test:** `1970008`.
+
+### W10.72A-5 — Correct zero-direction handoff sentinel
+
+- [x] Re-trace `YVoid()` common tail and verify it calls `gVoid(n2)` only when `n2 != -1`.
+- [x] Correct the prior mistaken interpretation: `-1` is a no-animation sentinel, not an invalid animation index passed to the animator.
+- [x] Resolver still applies source side effects (clear `kInt & 0x70`, reset `lByte`, set `bLong=40`) while marking hero-animation application false.
+- [x] Complete auxiliary slot handoff without replacing hero animation or starting the animation-change timer.
+- [x] Add regression coverage for zero-direction handoff.
+- [ ] Verify the newest CI run and investigate any unrelated Android/Robolectric dependency-resolution issues.
+
+**Resolver:** `cb6854b`; **session:** `5abffdb`; **test:** `fc2a41e`; **source audit:** `a21e7cb`.
+
+### W10.72A-6 — Attached legacy hero handoff state
+
+- [x] Add immutable `HeroLegacyState` projection for lives, `kInt`, `lByte`, hero animation, `aWInt`, and `bLong`.
+- [x] Add atomic handoff application that returns audio as an effect instead of playing it inside core.
+- [x] Attach legacy state to `HeroAnimationSession` and provide an attached-state auxiliary completion path.
+- [x] Make attached state authoritative: reject the deprecated explicit lives/flags adapter when state is attached.
+- [x] Add tests for positive lives, depleted lives, zero direction, and handoff preconditions.
+- [x] Fix CI compile error where legacy tests read `pendingHandoff()` from `Snapshot` rather than from `HeroAnimationSession`.
+- [ ] Confirm latest CI run #1459 on commit `825dd0d`; verify core tests, Android storage tests, and debug APK assembly.
+- [ ] Integrate this projection into `GameSession` with one owner-thread update and atomic flag/timer/effect consumption.
+
+**Implementation:** `26f5d6b`, `a87a2c0`, `bc79eb1`; **tests:** `21ca71e`, `df22d45`, `bf5d27b`, `825dd0d`.
+
+### W10.72A-7 — GameSession-owned hero handoff
+
+- [x] Add owner-thread attachment/access for the immutable `HeroLegacyState` projection in `GameSession`.
+- [x] Add a single GameSession-owned auxiliary completion entry point that attaches the authoritative state to `HeroAnimationSession`, consumes the cInt handoff once, and commits the returned state.
+- [x] Return sound ID as an immutable effect result; keep playback outside the core.
+- [x] Cover positive-lives handoff, depleted-lives/death handoff, missing-state fail-closed behavior, and owner-thread enforcement.
+- [x] Verify repeated completion is rejected after the auxiliary animator is consumed.
+- [ ] Verify CI for the latest commit; add coordinator integration only after the source tick/cadence and pause lifecycle are explicit.
+
+**Implementation:** `e5182da`; **tests:** `ef31c7d`.
+
+**Boundary:** this attaches only the audited hero handoff projection. It is not yet a complete player state machine, does not derive the source YVoid eligibility gate, and does not establish original tick frequency or audio playback timing.
+
+### W10.72A-8 — Complete hero/auxiliary animator snapshot restore
+
+- [x] Extend immutable hero animation snapshots to retain auxiliary timeline, active/completion-pending state, selector flags/timer, attached legacy state, pending handoff result, and pending sound ID.
+- [x] Add full-snapshot restore with validation of hero and auxiliary metadata/frame state before committing any fields.
+- [x] Preserve active auxiliary animation clock across snapshot/restore.
+- [x] Preserve completion-pending boundary and deferred handoff/audio effect across snapshot/restore.
+- [x] Reject restoration of an auxiliary snapshot when the target session lacks auxiliary metadata, without partially changing target state.
+- [ ] Integrate the restored hero state with a complete GameSession checkpoint; current GameSession snapshot remains a narrow ordinary-movement projection.
+- [ ] Trace exact source pause/resume lifecycle and determine whether pause is represented by negative frame time or a separate state-machine gate at each call site.
+- [ ] Verify CI for implementation `da81662` and tests `ef0d253`.
+
+**Boundary:** this is animator-session snapshot restoration, not a durable save format, process-death recovery, or complete game checkpoint. The older three-integer restore overload remains a hero-only compatibility path and intentionally discards auxiliary state.
+
+### W10.72A-9 — Exactly-once hero handoff audio effect
+
+- [x] Add an explicit consume-once API for pending hero handoff sound ID.
+- [x] Move consumption to the GameSession handoff boundary; core returns an effect token rather than playing audio.
+- [x] Make the returned GameSession handoff result expose a consume-once sound accessor.
+- [x] Add regression test proving first consumption returns the sound ID and subsequent consumption returns `NO_SOUND`.
+- [ ] Verify CI for the latest implementation and test commits.
+
+**Implementation:** `cb0be29`, `660e6d9`; **test:** `cddc95d`.
+
+**Boundary:** consume-once is enforced within the in-memory handoff result/session. It is not yet durable across process death; a future persisted effect outbox would be required for that guarantee.
+
+### W10.72B-1 — Deterministic pause/resume lifecycle seam
+
+- [x] Verify CI #1470 on commit `47458f2`: Core JVM tests, Android storage tests, debug APK assembly and artifact upload all succeeded.
+- [x] Add owner-thread `GameSession.pause()/resume()/isPaused()` lifecycle state.
+- [x] Return `TickKind.PAUSED` without incrementing simulation tick or advancing movement interpolation while paused.
+- [x] Coordinate pause/resume from `AndroidGameplayRuntimeCoordinator` and suppress hero animator tick while GameSession is paused.
+- [x] Add core tests for frozen simulation/interpolation, idempotent pause/resume and owner-thread enforcement.
+- [x] Add Robolectric coordinator test that pauses during movement, verifies unchanged simulation/hero timeline and matching published frame tick, then resumes with exactly one movement/eligible-animation update.
+- [ ] Verify CI for latest implementation/test commits.
+- [ ] Wire Android Activity lifecycle callbacks only after app lifecycle owner and update-loop scheduling are inspected.
+- [ ] Verify pause behavior against source gameplay pause/menu path; host lifecycle pause is not the same as source YVoid suppression.
+
+**Implementation:** `28be4ca`, `6e31d14`; **tests:** `3bcdd15`, `7a80db6`.
+
+**Boundary:** current pause flag freezes calls routed through GameSession/coordinator. It does not yet cancel an external scheduler, pause audio hardware, persist state across process death, or implement the game's in-game pause menu.
+
+### W10.72B-1 — Pause/resume lifecycle (CI correction)
+
+- [x] CI #1470 passed on prior W10.72A-9 commit `47458f2`.
+- [x] Implement GameSession pause flag; paused tick returns PAUSED without incrementing simulation tick or movement interpolation.
+- [x] Coordinate pause/resume in AndroidGameplayRuntimeCoordinator and suppress hero animator tick while paused.
+- [x] Add GameSession and Robolectric coordinator pause/resume tests.
+- [x] Inspect CI #1475 failure: core JVM tests passed; Android unit tests had 1 failure out of 67. Failure was an incorrect test expectation at coordinator test line 122: it asserted hero timeline object identity remained the same after resume even though the test passed `heroAnimationTickEligible=true`, so the hero timeline is expected to advance on the first resumed update.
+- [x] Correct the test to assert the timeline advances after resume; no production code change was needed for this specific failure.
+- [ ] Verify the rerun after correction; do not mark W10.72B-1 complete until all CI stages pass.
+
+**Implementation:** `28be4ca`, `6e31d14`; **tests:** `3bcdd15`, `7a80db6`, correction `d5edb8a`.
+
+**Boundary:** Activity is still a temporary TextView launcher shell; it does not instantiate a gameplay runtime. W10.72B-1 tests the lifecycle seam at GameSession/coordinator level only. Activity callbacks and update-loop scheduling must wait until a real game loop owner is introduced. The source game's in-game pause/menu path remains a separate audit.
+
+### W10.72B-2 — Single-owner Android frame-loop lifecycle
+
+- [x] Verify CI #1477 on commit `0ed53ca`: workflow succeeded after correcting the coordinator resume assertion.
+- [x] Add `AndroidGameLoop` backed by Android `Choreographer` with an injectable scheduler seam for deterministic tests.
+- [x] Enforce at most one outstanding frame callback; repeated start/resume cannot enqueue duplicates.
+- [x] Pause removes the outstanding callback; resume schedules exactly one callback; stop is terminal and removes pending work.
+- [x] Keep the loop owner-thread confined and ensure listener exceptions do not strand the loop without a successor callback.
+- [x] Add six unit tests covering duplicate start, one successor per frame, pause/resume, terminal stop, callback exception and owner-thread enforcement.
+- [x] Add coordinator close() to pause simulation and release stage-scoped scene resources.
+- [ ] Verify CI for loop implementation `3f8fde8`, tests `c2392ad`, and coordinator close `c30a1b7`.
+- [ ] Introduce an Activity/View lifecycle owner that creates and closes the loop on the main thread.
+- [ ] Wire the frame listener to a concrete gameplay update configuration; current MainActivity remains a placeholder TextView.
+
+**Boundary:** this adds a scheduler primitive, not a playable game loop. It does not select source cadence, build input/scene parameters, own audio, or create GameSession/HeroAnimationSession. Activity integration is intentionally deferred until the actual gameplay view and frame driver exist.
+
+### W10.72B-3 — Android lifecycle owner seam
+
+- [x] Verify CI #1481 passed for the AndroidGameLoop implementation and coordinator cleanup.
+- [x] Add `AndroidGameplayLifecycleOwner` to map host resume/pause/destroy events to loop and runtime lifecycle in a defined order.
+- [x] On resume: resume runtime before scheduling the loop.
+- [x] On pause: remove scheduled frames before pausing runtime.
+- [x] On destroy: terminally stop loop before closing runtime resources; duplicate destroy is idempotent.
+- [x] Reject resume after destroy and enforce owner-thread use.
+- [x] Add lifecycle ordering, destroy-before-resume, and owner-thread tests.
+- [ ] Verify CI for lifecycle owner `327a94b` and tests `de49833`.
+- [ ] Attach this owner to MainActivity only after a real gameplay frame driver exists; MainActivity remains a placeholder TextView.
+
+**Boundary:** lifecycle bridge is implemented and independently testable, but not yet wired to Activity. No gameplay session is instantiated and no real gameplay frames are produced by the current launcher.
+
+### W10.72B-4 — Explicit Android gameplay frame driver
+
+- [x] Verify CI #1481 passed for AndroidGameLoop and coordinator cleanup.
+- [x] Add `AndroidGameplayFrameDriver` implementing the game-loop frame listener and lifecycle runtime contract.
+- [x] Require an explicit frame-input provider for stage context, input snapshot, hero resource, stage geometry, hierarchy offsets, world/foreground/texture plans, camera and source animation eligibility; do not infer missing source values.
+- [x] Defensively snapshot hierarchy arrays and scene layer lists at the frame-input boundary.
+- [x] Skip a display frame when provider returns null without advancing simulation or publishing a frame.
+- [x] Route each valid frame input through exactly one coordinator update and retain the resulting immutable update.
+- [x] Coordinate pause/resume/close with GameSession and stage-scoped scene cleanup; ignore late frames after close.
+- [x] Add Robolectric tests for one-update publication, null-input no-op, defensive copies, lifecycle pause/resume and terminal close.
+- [ ] Verify CI for driver `f32f60c` and tests `5fd7dac`.
+- [ ] Supply a source-backed production FrameInputProvider and decoded retail hero resource; current tests use synthetic fixtures.
+- [ ] Connect AndroidGameplayLifecycleOwner to this driver and actual Activity/View only after the production provider and gameplay surface exist.
+
+**Boundary:** this creates the explicit update-to-render seam, not the production source-data provider. No retail stage geometry, camera tracking, input policy, sprite flags or cadence are invented. MainActivity remains a temporary TextView launcher; this driver is not yet instantiated by the app.
+
+### W10.72B-4 verification and frame-callback hardening
+
+- [x] CI #1487 passed on commit `1820ed7`: Core JVM tests, Android unit tests and debug APK assembly/upload all succeeded.
+- [x] Harden `AndroidGameplayFrameDriver.onFrame` against reentrant frame callbacks; reject nested callbacks rather than allowing a second simulation tick.
+- [x] Re-check lifecycle state after the input provider returns so a synchronous pause/close during input collection cannot advance gameplay afterward.
+- [x] Add regression tests for reentrant callbacks and pause-during-provider behavior.
+- [ ] Verify CI for hardening commit `8f99485` and tests `bad3e54`.
+
+**Production integration gate:** repository currently contains no checked-in retail game payloads (no `.f`, `.bin`, `.dat`, or image assets found in the tracked tree). The production `FrameInputProvider` must remain blocked until the user supplies legally usable source assets or the project has a verifiable extraction path and source-backed manifest entries. Do not connect a synthetic fixture provider to MainActivity and label it gameplay.
+
+**Next safe work:** build a deterministic, source-independent Android input adapter and lifecycle wiring tests around the existing scene view; keep retail resource, stage geometry and camera configuration injected and unconfigured until provenance exists.
+
+### W10.72B-5 — Android physical input adapter
+
+- [x] Verify CI #1490 succeeded; this validates the frame-driver hardening and documentation commit, not later input changes.
+- [x] Add `AndroidLegacyInputAdapter` mapping Android D-pad, center, Enter/Numpad Enter and Star key codes to source-audited legacy masks.
+- [x] Track held physical key codes and rebuild the combined legacy mask on release, preserving bits shared by simultaneous physical keys.
+- [x] Ignore unmapped Android keys and make repeated key-down/release idempotent.
+- [x] Clear held state on explicit clear/focus loss.
+- [x] Wire `AndroidGameplaySceneView` key events to the adapter, make the view focusable and expose held mask/state for the input dispatcher.
+- [x] Add Robolectric coverage for physical key dispatch and focus-loss cleanup; existing adapter tests cover mapping, overlaps and clear behavior.
+- [ ] Verify CI for adapter `3c3478f`, scene-view wiring `dcd3c36`, and tests `a36be70`.
+- [ ] Add a source-backed touch-to-action policy; current touch event only reports logical/world coordinates and must not invent virtual buttons or action zones.
+- [ ] Connect Android adapter snapshots to a production FrameInputProvider after stage/source data and frame cadence are verified.
+
+**Boundary:** physical key input is mapped and held-state tracked; this is not yet a complete playable input path. Touch zones, on-screen controls, action semantics, Activity wiring and production gameplay provider remain open.
+
+
+### W10.72B-6 — Android multitouch pointer snapshot foundation
+
+- [x] Preserve the existing `InputListener` callback and legacy single-pointer accessors for compatibility.
+- [x] Extend immutable `Touch` snapshots with every pointer ID, logical/world coordinate pair, and per-pointer viewport classification.
+- [x] Forward all active pointer coordinates on `ACTION_MOVE`, not only pointer index zero.
+- [x] Track pointer IDs across down/move/up and remove only the pointer identified by `ACTION_POINTER_UP`.
+- [x] Clear all tracked pointers on `ACTION_UP`, `ACTION_CANCEL`, window focus loss, and View detach.
+- [x] Preserve letterbox rejection and camera-to-world coordinate conversion independently for every pointer.
+- [x] Add Robolectric coverage for multitouch, pointer identity, pointer-up, cancellation and coordinate snapshots.
+- [x] Verify CI #1497 passed on commit `54dc4ea`.
+
+### W10.72B-6A — Touch pointer lifecycle hardening
+
+- [x] Update pointer bookkeeping before notifying listener code so callback exceptions cannot strand released pointers.
+- [x] Add final ACTION_UP cleanup coverage.
+- [x] Add focus-loss cleanup coverage with multiple active pointers.
+- [x] Add per-pointer letterbox classification coverage.
+- [x] Assert cancellation state is already cleared when the listener receives ACTION_CANCEL.
+- [x] Diagnose CI #1500 failure: the new letterbox fixture used x=400, which is inside the 800×480 content viewport, and expected the wrong logical Y coordinate.
+- [x] Correct the fixture to place pointer 8 in the right letterbox bar (x=600); assert world/logical conversion values independently.
+- [x] Verify CI #1502 passed on commit `cbd40ace`; corrected letterbox fixture and all hardening tests passed.
+- [ ] Validate MotionEvent behavior on a physical Android device.
+
+**Boundary:** this milestone transports raw pointer identity and coordinates only. It does not infer tap meaning, gesture semantics, virtual controls, movement/action mappings, or gameplay hit zones. Those require independently verified source/runtime evidence.
+
+
+### W10.72B-6A — Touch pointer lifecycle hardening (verification correction)
+
+- [x] Verify CI #1502 passed on commit `cbd40ace`: Core JVM tests, Android unit tests, debug APK assembly and artifact upload all succeeded.
+- [x] Keep CI #1500 recorded as a test-fixture failure, not a production pointer implementation failure; corrected fixture passed in #1502.
+- [ ] Validate MotionEvent behavior on a physical Android device.
+
+### W10.72B-6B — Touch observer contract and teardown cleanup
+
+- [x] Clear active pointer bookkeeping when the input listener is removed or replaced; the new observer must not inherit an unobserved DOWN stream.
+- [x] Ignore events when no listener is installed and ensure stale pointer state is not retained.
+- [x] Add regression coverage for listener removal during multitouch, listener replacement during an active stream, and View detach cleanup.
+- [x] Verify CI #1505 passed on commit `6be2853`; Core JVM tests, Android unit tests, debug APK assembly and artifact upload succeeded.
+
+**Boundary:** listener replacement intentionally resets only the view's observation bookkeeping. It does not synthesize CANCEL or infer gesture meaning for either listener. Touch-to-gameplay action mapping remains blocked on source evidence.
+
+
+### W10.72B-7 — Activity integration audit (safe boundary)
+
+- [x] Inspect `MainActivity`: it remains an informational `TextView` launcher and does not construct a gameplay runtime, frame driver, loop, lifecycle owner or scene view.
+- [x] Inspect `AndroidManifest.xml`: launcher Activity is exported and has no declared orientation or configuration-change policy; do not infer a gameplay orientation requirement from the initial logical viewport.
+- [x] Confirm the lifecycle owner and frame driver are independently testable seams, but no production `FrameInputProvider` or source-backed retail scene is available to instantiate.
+- [x] Add a Robolectric guard test that verifies the launcher remains a placeholder and displays the initial 240×320 logical viewport; this prevents accidentally presenting a synthetic demo as playable retail gameplay.
+- [ ] Verify CI for launcher boundary test and roadmap update.
+- [ ] Implement actual Activity/View lifecycle wiring only after a production frame provider, scene view ownership, and source-backed input policy are available.
+
+**Integration decision:** do not connect `AndroidGameplayLifecycleOwner` to `MainActivity` yet. Wiring a loop without a legitimate production provider would create an empty or synthetic gameplay shell and imply a level of integration that the repository does not have. Keep Activity lifecycle callbacks, Choreographer scheduling, scene view ownership, and runtime close order as an explicit future integration task.
+
+**Current app truth:** the debug APK builds, but the launcher is not a playable Diamond Rush port. The source-independent render/input seams are implemented and tested separately.
+
+
+### W10.72B-7 CI correction
+
+- [x] Inspect CI #1507 failure: the launcher guard test called `getChildAt(int)` on a value statically typed as `View`; the Android API exposes that method on `ViewGroup`.
+- [x] Correct the test by explicitly casting the content root to `ViewGroup` before inspecting its child.
+- [x] Verify CI #1509 passed on commit `950ff5d`; launcher guard, unit tests, debug APK and artifact upload succeeded.
+
+
+### W10.72B-8 — Host input-state handoff contract
+
+- [x] Audit the scene View's existing key/touch reset behavior: focus loss and detach clear state, but the host had no explicit public reset seam for Activity pause.
+- [x] Add `clearInputState()` to clear physical held keys and active touch pointer bookkeeping as one idempotent operation.
+- [x] Route window-focus loss and View detach through the same reset method to keep teardown behavior consistent.
+- [x] Add tests for clearing simultaneous physical-key and multitouch state and repeated reset calls.
+- [ ] Verify CI for input-state handoff implementation and roadmap update.
+
+**Host contract:** when a future Activity integration receives `onPause()`, it must call `sceneView.clearInputState()` before pausing the runtime/frame driver. This prevents held directions or stale pointers from surviving a host interruption. This milestone does not invent touch actions or connect a synthetic frame provider.
+
+
+### W10.72B-9 — Runtime ownership and terminal teardown audit
+
+- [x] Audit ownership chain: `AndroidGameLoop` owns callback scheduling; `AndroidGameplayFrameDriver` owns frame provisioning and driver lifecycle; `AndroidGameplayRuntimeCoordinator` owns GameSession/hero-animation coordination; `AndroidGameplayScenePublisher` owns stage-context publication and texture release; `AndroidGameplaySceneView` owns Android bitmap caches and visible frame reference.
+- [x] Confirm the loop is stopped before runtime close in `AndroidGameplayLifecycleOwner.onDestroy()`; the frame driver independently rejects late frames after close.
+- [x] Identify missing terminal guard in the runtime coordinator: direct callers could previously call `tickAndPublish()` or `resume()` after close, and repeated close was not explicitly guarded.
+- [x] Add terminal closed state; make close idempotent, reject resume and updates after close, and make pause after close a no-op.
+- [x] Add regression test for repeated close, frame/resource clearing, and rejection of late runtime updates.
+- [ ] Verify CI for runtime ownership hardening and roadmap update.
+
+**Ownership boundary:** coordinator close releases publisher-owned stage textures and clears the scene view through publisher teardown. View detach independently clears view-owned input state, frame reference and renderer caches. Activity must stop the loop before closing the frame driver/runtime; no Activity wiring is added until a production frame provider and source-backed scene exist.
+
+
+### W10.72B-10 — Scene resource teardown audit
+
+- [x] Audit stage-switch behavior: publisher clears the visible frame and View-owned bitmap caches before releasing the previous stage's texture context.
+- [x] Audit View detach: it clears held input, submitted frame, sprite bitmap cache and texture bitmap cache.
+- [x] Identify missing publisher terminal state: after `close()`, direct callers could previously publish another scene frame.
+- [x] Add terminal closed state to publisher; both ordinary and hero publication reject after close.
+- [x] Make publisher close idempotent and verify active stage context is released while unrelated registry contexts remain intact.
+- [x] Add regression tests for repeated close and rejection of both publication APIs after teardown.
+- [ ] Verify CI for publisher teardown hardening and roadmap update.
+
+**Resource ownership:** publisher releases stage-scoped texture registry entries; scene View clears renderer-owned bitmap caches and the submitted frame; renderer caches own/recycle their retained Android bitmaps. Publisher close is now terminal, while View detach remains an independent terminal cleanup path for View-owned resources.
+
+
+### W10.72B-11 — Android renderer memory-pressure handling
+
+- [x] Audit bounded sprite and texture LRU caches and their transient-bitmap ownership paths.
+- [x] Add texture-renderer trimming to complement existing sprite-cache trimming.
+- [x] Add a scene View memory-pressure entry point for the host's `ComponentCallbacks2.onTrimMemory()` callback.
+- [x] Apply conservative cache-retention targets by Android trim severity; complete pressure clears both renderer caches.
+- [x] Verify evicted immutable source images can be rasterized again on the next draw without reusing recycled bitmaps.
+- [x] Add Robolectric coverage for trimming both caches, subsequent redraw/repopulation, and complete cache release.
+- [x] Verify CI #1522 passed on commit `d6b9c5d`; the initial fixture budget mismatch was corrected and all Android unit tests plus debug APK build succeeded.
+
+**Host integration boundary:** this exposes a deterministic View API; application callback registration is covered by W10.72B-12. No source asset or gameplay policy is inferred.
+
+
+### W10.72B-12 — Android application memory callback registration
+
+- [x] Add an application-context `ComponentCallbacks2` adapter that registers against Android memory callbacks and forwards trim levels to `AndroidGameplaySceneView.trimRenderCaches()`.
+- [x] Route legacy `onLowMemory()` to the strongest cache trim; configuration changes do not discard immutable source images.
+- [x] Enforce registration-thread use and make callback unregistration idempotent through `close()`.
+- [x] Add Robolectric coverage for trim forwarding, bitmap repopulation, low-memory clearing, callback close, and thread enforcement.
+- [ ] Verify CI for callback registration and roadmap update.
+
+**Host integration boundary:** the adapter is ready for a future scene host to own. It is not instantiated by `MainActivity`, which remains a placeholder because a production frame provider and source-backed gameplay scene are not available. The owner must close the adapter when the scene host is permanently released. No Activity lifecycle or synthetic gameplay wiring is introduced.
+
+### W10.72B-14 — Renderer recovery and lifecycle stress tests
+
+- [x] Add a repeated renderer recovery scenario using immutable synthetic source images: submit frame, render, apply complete memory trim, redraw from source, replace frame, clear scene, and verify no stale pixels reappear.
+- [x] Repeat the trim/redraw/replacement/clear sequence across multiple cycles to exercise cache eviction and repopulation rather than a single happy path.
+- [x] Verify scene detach after a final populated frame clears the submitted frame, renderer cache accounting, and active input pointers.
+- [ ] Run Android unit tests and debug APK build in CI; record the exact successful run before marking this milestone verified.
+- [ ] Extend lifecycle stress coverage to a composed Activity/frame-loop host only when a production FrameInputProvider and real gameplay host are available.
+
+**Evidence boundary:** these are renderer/View resource-recovery tests using synthetic immutable fixtures. They do not establish retail asset correctness, source gameplay cadence, Activity integration, or a playable Diamond Rush build. MainActivity remains a placeholder launcher.
+

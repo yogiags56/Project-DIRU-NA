@@ -38,6 +38,8 @@ public final class AndroidTextureCanvasRenderer {
         }finally{if(transientBitmap)cache.releaseTransient(bitmap);}
     }
     public void clear(){cache.clear();}
+    /** Evict texture bitmaps to a temporary memory target on the render thread. */
+    public int trimToBytes(long targetBytes){return cache.trimToBytes(targetBytes);}
     public int cachedBitmapCount(){return cache.entryCount();}
     public long cachedBitmapBytes(){return cache.cachedBytes();}
     public long bitmapCacheBudgetBytes(){return cache.maxBytes();}
