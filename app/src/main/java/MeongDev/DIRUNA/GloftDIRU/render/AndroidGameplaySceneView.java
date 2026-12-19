@@ -45,6 +45,7 @@ public final class AndroidGameplaySceneView extends View {
         public boolean insideViewport() { int i=actionPointerIndex(); return i>=0&&insideViewports[i]; }
     }
 
+    private final Thread ownerThread=Thread.currentThread();
     private final AndroidLogicalViewport logicalViewport;
     private final AndroidSpriteCanvasRenderer spriteRenderer;
     private final AndroidTextureCanvasRenderer textureRenderer;
@@ -70,10 +71,12 @@ public final class AndroidGameplaySceneView extends View {
         setFocusable(true);setFocusableInTouchMode(true);
     }
     public void submitFrame(AndroidGameplaySceneFrame frame) {
+        assertOwnerThread();
         if(frame==null)throw new IllegalArgumentException("scene frame is required");
         submittedFrame=frame;postInvalidateOnAnimation();
     }
     public void clearScene() {
+        assertOwnerThread();
         submittedFrame=null;spriteRenderer.clear();textureRenderer.clear();postInvalidate();
     }
     public AndroidGameplaySceneFrame submittedFrame(){return submittedFrame;}
@@ -83,6 +86,7 @@ public final class AndroidGameplaySceneView extends View {
      * main/render thread. Returns the number of cache entries evicted.
      */
     public int trimRenderCaches(int trimLevel) {
+        assertOwnerThread();
         long spriteBudget=spriteRenderer.bitmapCacheBudgetBytes();
         long textureBudget=textureRenderer.bitmapCacheBudgetBytes();
         float retainedFraction;
@@ -103,14 +107,15 @@ public final class AndroidGameplaySceneView extends View {
         removed+=textureRenderer.trimToBytes((long)(textureBudget*retainedFraction));
         return removed;
     }
-    public int cachedBitmapCount(){return spriteRenderer.cachedBitmapCount()+textureRenderer.cachedBitmapCount();}
-    public int cachedSpriteBitmapCount(){return spriteRenderer.cachedBitmapCount();}
-    public int cachedTextureBitmapCount(){return textureRenderer.cachedBitmapCount();}
+    public int cachedBitmapCount(){assertOwnerThread();return spriteRenderer.cachedBitmapCount()+textureRenderer.cachedBitmapCount();}
+    public int cachedSpriteBitmapCount(){assertOwnerThread();return spriteRenderer.cachedBitmapCount();}
+    public int cachedTextureBitmapCount(){assertOwnerThread();return textureRenderer.cachedBitmapCount();}
     /**
      * Replacing or detaching the listener ends the current observation stream.
      * Do not retain pointer IDs that the new listener never received on DOWN.
      */
     public void setInputListener(InputListener listener) {
+        assertOwnerThread();
         if(inputListener!=listener) activeTouchPointerIds.clear();
         inputListener=listener;
     }
@@ -119,28 +124,33 @@ public final class AndroidGameplaySceneView extends View {
      * ownership. Activity integration should call this before pausing runtime.
      */
     public void clearInputState() {
+        assertOwnerThread();
         legacyInput.clear();
         activeTouchPointerIds.clear();
     }
     /** Number of pointers currently held by the view's touch stream. */
-    public int activeTouchPointerCount(){return activeTouchPointerIds.size();}
+    public int activeTouchPointerCount(){assertOwnerThread();return activeTouchPointerIds.size();}
     /** Snapshot of currently held physical keys in the source game's mask space. */
-    public int heldLegacyInputMask(){return legacyInput.snapshotMask();}
+    public int heldLegacyInputMask(){assertOwnerThread();return legacyInput.snapshotMask();}
     /** Read-only-by-convention access for the source-compatible dispatcher. */
-    public MeongDev.DIRUNA.GloftDIRU.core.input.HeldKeyState heldLegacyKeyState(){return legacyInput.heldKeyState();}
+    public MeongDev.DIRUNA.GloftDIRU.core.input.HeldKeyState heldLegacyKeyState(){assertOwnerThread();return legacyInput.heldKeyState();}
     @Override public boolean onKeyDown(int keyCode,KeyEvent event) {
+        assertOwnerThread();
         if(legacyInput.keyDown(keyCode))return true;
         return super.onKeyDown(keyCode,event);
     }
     @Override public boolean onKeyUp(int keyCode,KeyEvent event) {
+        assertOwnerThread();
         if(legacyInput.keyUp(keyCode))return true;
         return super.onKeyUp(keyCode,event);
     }
     @Override public void onWindowFocusChanged(boolean hasWindowFocus) {
+        assertOwnerThread();
         super.onWindowFocusChanged(hasWindowFocus);
         if(!hasWindowFocus) clearInputState();
     }
     @Override protected void onDraw(Canvas canvas) {
+        assertOwnerThread();
         super.onDraw(canvas);
         AndroidGameplaySceneFrame frame=submittedFrame;if(frame==null)return;
         try(AndroidLogicalViewport.Frame ignored=logicalViewport.beginFrame(canvas,frame.cameraX(),frame.cameraY())) {
@@ -152,6 +162,7 @@ public final class AndroidGameplaySceneView extends View {
         }
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
+        assertOwnerThread();
         if(event==null)return false;
         InputListener listener=inputListener;
         if(listener==null) {
@@ -197,7 +208,13 @@ public final class AndroidGameplaySceneView extends View {
         return true;
     }
     @Override protected void onDetachedFromWindow() {
+        assertOwnerThread();
         clearInputState();submittedFrame=null;
         spriteRenderer.clear();textureRenderer.clear();super.onDetachedFromWindow();
+    }
+
+    private void assertOwnerThread() {
+        if(Thread.currentThread()!=ownerThread)
+            throw new IllegalStateException("gameplay scene view is confined to its creating thread");
     }
 }
