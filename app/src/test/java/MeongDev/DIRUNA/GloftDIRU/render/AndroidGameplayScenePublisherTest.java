@@ -172,4 +172,55 @@ public final class AndroidGameplayScenePublisherTest {
         assertEquals("stage:a",publisher.activeStageContextId());
         assertNotNull(registry.require("stage:a",8));
     }
+
+    @Test public void closeIsIdempotentAndReleasesActiveStageResources() {
+        DemoTextureResourceRegistry registry=new DemoTextureResourceRegistry();
+        registry.install(texture("stage:closing",8));
+        registry.install(texture("stage:unrelated",9));
+        DemoTextureSceneBridge bridge=new DemoTextureSceneBridge(registry,path->new byte[0]);
+        AndroidGameplaySceneView view=view(RuntimeEnvironment.getApplication());
+        AndroidGameplayScenePublisher publisher=new AndroidGameplayScenePublisher(view,bridge);
+        publisher.publish("stage:closing",gameplay(),hero(),
+                Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                Collections.emptyList(),0,0);
+        assertNotNull(view.submittedFrame());
+
+        publisher.close();
+        publisher.close();
+        assertTrue(publisher.isClosed());
+        assertNull(publisher.activeStageContextId());
+        assertNull(view.submittedFrame());
+        assertEquals(1,registry.size());
+        assertNotNull(registry.require("stage:unrelated",9));
+        assertEquals(0,publisher.endStage());
+    }
+
+    @Test public void closedPublisherRejectsBothPublishPaths() {
+        DemoTextureResourceRegistry registry=new DemoTextureResourceRegistry();
+        DemoTextureSceneBridge bridge=new DemoTextureSceneBridge(registry,path->new byte[0]);
+        AndroidGameplaySceneView view=view(RuntimeEnvironment.getApplication());
+        AndroidGameplayScenePublisher publisher=new AndroidGameplayScenePublisher(view,bridge);
+        publisher.close();
+
+        try {
+            publisher.publish("stage:late",gameplay(),hero(),
+                    Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                    Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                    Collections.emptyList(),0,0);
+            fail("closed publisher must reject ordinary publication");
+        } catch(IllegalStateException expected) { }
+        try {
+            DemoSpriteResource resource=heroResource();
+            publisher.publishWithHero("stage:late",gameplay(),
+                    new HeroAnimationSession(resource.metadata(),0).snapshot(),resource,
+                    0,0,16,16,-1,-1,new int[0],new int[0],0,
+                    Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                    Collections.<DemoSpriteAnimatorDrawPlan>emptyList(),
+                    Collections.emptyList(),0,0);
+            fail("closed publisher must reject hero publication");
+        } catch(IllegalStateException expected) { }
+        assertNull(view.submittedFrame());
+        assertNull(publisher.activeStageContextId());
+    }
 }
