@@ -1477,3 +1477,14 @@ Continue the active work on dev-003w10-61-texture-scene-integration and existing
 - [ ] Verify CI for callback registration and roadmap update.
 
 **Host integration boundary:** the adapter is ready for a future scene host to own. It is not instantiated by `MainActivity`, which remains a placeholder because a production frame provider and source-backed gameplay scene are not available. The owner must close the adapter when the scene host is permanently released. No Activity lifecycle or synthetic gameplay wiring is introduced.
+
+### W10.72B-14 — Renderer recovery and lifecycle stress tests
+
+- [x] Add a repeated renderer recovery scenario using immutable synthetic source images: submit frame, render, apply complete memory trim, redraw from source, replace frame, clear scene, and verify no stale pixels reappear.
+- [x] Repeat the trim/redraw/replacement/clear sequence across multiple cycles to exercise cache eviction and repopulation rather than a single happy path.
+- [x] Verify scene detach after a final populated frame clears the submitted frame, renderer cache accounting, and active input pointers.
+- [ ] Run Android unit tests and debug APK build in CI; record the exact successful run before marking this milestone verified.
+- [ ] Extend lifecycle stress coverage to a composed Activity/frame-loop host only when a production FrameInputProvider and real gameplay host are available.
+
+**Evidence boundary:** these are renderer/View resource-recovery tests using synthetic immutable fixtures. They do not establish retail asset correctness, source gameplay cadence, Activity integration, or a playable Diamond Rush build. MainActivity remains a placeholder launcher.
+
